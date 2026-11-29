@@ -27,7 +27,7 @@
 
 ## 工具功能
 
-- 上传 PDF、TXT 或 Markdown 文件，或粘贴文本；TXT 自动识别 UTF-8 / UTF-16 / GBK 编码，文本文件按行号定位；内置“自然数据 / 编造数据”示例。
+- 上传 PDF、Word（.doc / .docx）、Excel（.xls / .xlsx）、ODS、CSV、TXT 或 Markdown 文件，或粘贴文本；Excel 读取单元格显示值，识别并排除日期、百分比格式单元格和序号列，结果精确到单元格（如 Sheet1!B5）；TXT 自动识别 UTF-8 / UTF-16 / GBK 编码，文本文件按行号定位；内置“自然数据 / 编造数据”示例。
 - 自动排除年份、日期、百分比、页码、附注编号、型号和代码、网址和邮箱；可设置最小数值、页码范围、仅统计金额格式、相同数值去重。
 - 三种检验的对比图（实际分布 vs 本福特期望分布），MAD、卡方检验与 p 值、K-S 检验、逐位 Z 检验。
 - 低 / 中 / 高风险综合结论，列出显著偏多的前两位数字组合。
@@ -56,7 +56,7 @@
 
 ## English summary
 
-Benford's Law Checker (%SITE_URL%en/) is a free, privacy-first web app that extracts numbers from PDF, TXT and Markdown financial reports in the browser (nothing is uploaded) and runs Benford's Law first-digit, second-digit and first-two-digits tests.
+Benford's Law Checker (%SITE_URL%en/) is a free, privacy-first web app that extracts numbers from PDF, Word, Excel, CSV, TXT and Markdown financial reports in the browser (nothing is uploaded) and runs Benford's Law first-digit, second-digit and first-two-digits tests.
 
 - Benford's Law: in many naturally occurring data sets spanning several orders of magnitude, the first digit d occurs with probability P(d) = log10(1 + 1/d): 1 = 30.1%, 2 = 17.6%, 3 = 12.5%, 4 = 9.7%, 5 = 7.9%, 6 = 6.7%, 7 = 5.8%, 8 = 5.1%, 9 = 4.6%.
 - Reports mean absolute deviation (MAD) with Nigrini's (2012) conformity ranges (first digit: ≤0.006 close, ≤0.012 acceptable, ≤0.015 marginal, >0.015 nonconformity), plus chi-square, Kolmogorov–Smirnov and per-digit Z statistics.

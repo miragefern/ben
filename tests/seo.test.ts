@@ -63,8 +63,8 @@ describe('结构化数据', () => {
     expect(extractHowToSteps(html)).toHaveLength(5);
     const zh = buildJsonLd(html, site) as { '@graph': Array<Record<string, unknown>> };
     const zhHowto = zh['@graph'].find((n) => n['@type'] === 'HowTo') as { step: Array<{ name: string; text: string; url: string }> };
-    expect(zhHowto.step[0].name).toBe('上传 PDF');
-    expect(zhHowto.step[0].text).not.toContain('上传 PDF：');
+    expect(zhHowto.step[0].name).toBe('上传文件');
+    expect(zhHowto.step[0].text).not.toContain('上传文件：');
     expect(zhHowto.step[0].url).toBe(`${site}#how-to`);
 
     const en = buildJsonLd(htmlEn, site) as { '@graph': Array<Record<string, unknown>> };
@@ -73,7 +73,7 @@ describe('结构化数据', () => {
       step: Array<{ name: string; url: string }>;
     };
     expect(enHowto.inLanguage).toBe('en');
-    expect(enHowto.step[0].name).toBe('Upload the PDF');
+    expect(enHowto.step[0].name).toBe('Upload the file');
     expect(enHowto.step[0].url).toBe(`${site}en/#how-to`);
   });
 

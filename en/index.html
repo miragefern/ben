@@ -80,6 +80,7 @@
             "dateModified": "%BUILD_DATE%",
             "featureList": [
               "Local PDF parsing; files are never uploaded",
+              "Word (.doc / .docx), Excel (.xls / .xlsx), ODS and CSV files, traced to the exact cell",
               "TXT (UTF-8 / GBK auto-detected) and Markdown files, traced by line number",
               "First-digit test (1–9)",
               "Second-digit test (0–9)",
@@ -148,10 +149,10 @@
 
           <div data-input-panel="pdf">
             <label class="dropzone" id="dropzone">
-              <input type="file" id="file-input" accept="application/pdf,.pdf,.txt,.md,.markdown,text/plain,text/markdown" hidden />
+              <input type="file" id="file-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.xlsm,.ods,.csv,.tsv,.txt,.md,.markdown,application/pdf,text/plain,text/markdown,text/csv" hidden />
               <span class="dz-icon" aria-hidden="true">📄</span>
-              <span class="dz-main">Click to choose a PDF, TXT or Markdown file, or drop it here</span>
-              <span class="dz-hint">PDFs need a text layer (OCR scans first); TXT encoding (UTF-8 / GBK) is detected automatically; text files are traced by line number</span>
+              <span class="dz-main">Click to choose a file, or drop it here</span>
+              <span class="dz-hint">PDF, Word (.doc / .docx), Excel (.xls / .xlsx), ODS, CSV, TXT and Markdown<br />Scanned PDFs need OCR first; spreadsheets are traced by cell, text files by line</span>
             </label>
             <div class="progress" id="progress" hidden>
               <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
@@ -264,7 +265,7 @@
                 <button class="btn small" id="export-digits">Export test results (CSV)</button>
               </div>
             </div>
-            <p class="muted small">Click a bar in the chart above to list the numbers starting with that digit, so you can trace them back in the source (page numbers for PDFs, line numbers for TXT / Markdown).</p>
+            <p class="muted small">Click a bar in the chart above to list the numbers starting with that digit, so you can trace them back in the source (pages for PDFs, cells for Excel / CSV, paragraphs or table rows for Word, lines for TXT / Markdown).</p>
             <div class="table-wrap tall"><table class="data-table" id="numbers-table"></table></div>
             <button class="btn small" id="show-more" hidden>Show more</button>
           </section>
@@ -349,7 +350,7 @@
           <section id="how-to" aria-labelledby="howto-title">
             <h3 id="howto-title">How to check a PDF financial report</h3>
             <ol class="steps" id="howto-steps">
-              <li><strong>Upload the PDF</strong>: click the upload area at the top of the page or drop an annual report or financial statements PDF onto it. The file is parsed only in your browser and never uploaded.</li>
+              <li><strong>Upload the file</strong>: click the upload area at the top of the page or drop an annual report or financial statements file (PDF, Word, Excel or CSV) onto it. The file is parsed only in your browser and never uploaded.</li>
               <li><strong>Set a page range</strong>: the first half of an annual report is mostly narrative, so set the from/to pages to the financial statements and notes.</li>
               <li><strong>Review the filters</strong>: years, dates, percentages, page numbers and note references are excluded by default; tick “Only amount-formatted numbers” to keep only figures with thousands separators or decimals.</li>
               <li><strong>Read the verdict and charts</strong>: compare the actual and Benford distributions in the first-digit, second-digit and first-two-digits charts, and review MAD, chi-square and the overall risk level.</li>
@@ -458,8 +459,8 @@
                 <div class="faq-a">Rely mainly on MAD. Chi-square is very sensitive to sample size: with large samples tiny deviations become “significant”, while with smaller samples MAD can exceed its threshold through random fluctuation. This tool combines both: it reports a deviation only when MAD exceeds the threshold and chi-square is significant at the 1% level, and otherwise notes that the deviation may be sampling error.</div>
               </details>
               <details class="faq-item">
-                <summary>Does it support TXT, Markdown and Chinese reports?</summary>
-                <div class="faq-a">Yes. Besides PDFs you can upload TXT and Markdown (.md) files: TXT encoding (UTF-8, UTF-16 or GBK/GB18030) is detected automatically, link and image URLs and list numbers in Markdown are ignored, and results are traced by line number. It recognizes amounts with thousands separators (such as 1,234,567.89), negatives in parentheses, full-width digits and currency prefixes like USD, RMB or HKD in English and Chinese files, and it skips dates, page numbers, note references, URLs and email addresses. Data from Excel or web pages can be analyzed with “Paste text”.</div>
+                <summary>Does it support Word, Excel, CSV, TXT and Chinese reports?</summary>
+                <div class="faq-a">Yes. Besides PDFs you can upload Word (.doc / .docx), Excel (.xls / .xlsx), ODS and CSV files: Excel cells are read as displayed (date- and percent-formatted cells are recognized and excluded), sequence columns such as 1, 2, 3… are skipped, and results point to exact cells like “Sheet1!B5”; CSV delimiters (comma, semicolon, tab) and UTF-8 / GBK encoding are detected automatically; Word body paragraphs and tables are read, skipping deleted tracked changes and field codes. You can also upload TXT and Markdown (.md) files: TXT encoding (UTF-8, UTF-16 or GBK/GB18030) is detected automatically, link and image URLs and list numbers in Markdown are ignored, and results are traced by line number. It recognizes amounts with thousands separators (such as 1,234,567.89), negatives in parentheses, full-width digits and currency prefixes like USD, RMB or HKD in English and Chinese files, and it skips dates, page numbers, note references, URLs and email addresses. Data from Excel or web pages can be analyzed with “Paste text”.</div>
               </details>
               <details class="faq-item">
                 <summary>Does sharing a result reveal my file?</summary>

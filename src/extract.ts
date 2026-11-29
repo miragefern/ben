@@ -10,8 +10,15 @@ import { significantDigits } from './benford';
 import { t } from './i18n';
 
 export interface PageText {
+  /** 页码 / 行号 / 段落序号 / 表格行号，用于范围筛选 */
   page: number;
   text: string;
+  /** 显示用的位置（如 "Sheet1!B5"、"表 2 第 5 行"），缺省时显示 page */
+  label?: string;
+  /** 预先给定的上下文（如表格整行，目标单元格用【】标出），缺省时从 text 截取 */
+  context?: string;
+  /** 整个单元都不参与检验时的原因（如识别出的序号列） */
+  exclude?: ExcludeReason;
 }
 
 export interface ExtractOptions {
@@ -42,6 +49,7 @@ export interface ExtractedNumber {
   value: number; // 绝对值
   sig: string; // 有效数字串，如 "123456"
   page: number;
+  loc: string; // 显示用的位置
   context: string; // 前后文，便于定位
 }
 
@@ -90,9 +98,9 @@ const NUMBER_RE = /(?<![\d.,])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d
 
 const CURRENCY_PREFIX = /(?:RMB|CNY|USD|HKD|EUR|GBP|JPY|SGD)$/;
 const UNIT_SUFFIX = /^(?:k|m|mn|bn|b|million|billion|thousand)(?![a-z])/i;
-// 附注引用：附注 15、附注五、15、附注七(23)、注释 8
+// 附注引用：附注 15、附注五、15、附注七(23)、注释 8，以及表格附注栏中的“七、15”
 const ORDINAL_BEFORE =
-  /(?:第|#|(?:附注|注释)[一二三四五六七八九十]*\s*[、.．,，]?\s*[（(]?|\b(?:page|p\.|pp\.|note|notes|item|section|chapter|part|no\.))\s*$/i;
+  /(?:第|#|(?:附注|注释)[一二三四五六七八九十]*\s*[、.．,，]?\s*[（(]?|(?:^|[^一二三四五六七八九十])[一二三四五六七八九十]{1,3}、|\b(?:page|p\.|pp\.|note|notes|item|section|chapter|part|no\.))\s*$/i;
 // 后面跟着“、”且不是金额列表（15、应收账款 是附注标题序号；1,234、5,678 是金额列表）
 const ORDINAL_AFTER =
   /^\s*(?:页|章|节|条|项|款|号|名|届|次|期|季度|个月|天|日|周|年|、(?!\s*\d)|(?:months?|years?|weeks?|days?|employees?|times)\b)/i;
@@ -145,9 +153,16 @@ export function extractNumbers(pages: PageText[], opts: ExtractOptions = DEFAULT
   const seen = new Set<string>();
   let totalCandidates = 0;
 
-  for (const { page, text: rawText } of pages) {
+  for (const unit of pages) {
+    const { page, text: rawText } = unit;
     if (opts.pageFrom !== undefined && page < opts.pageFrom) continue;
     if (opts.pageTo !== undefined && page > opts.pageTo) continue;
+    if (unit.exclude) {
+      const n = [...normalizeText(rawText).matchAll(NUMBER_RE)].length;
+      excluded[unit.exclude] += n;
+      totalCandidates += n;
+      continue;
+    }
 
     const text = normalizeText(rawText);
     let scanText = text;
@@ -246,7 +261,14 @@ export function extractNumbers(pages: PageText[], opts: ExtractOptions = DEFAULT
         seen.add(key);
       }
 
-      numbers.push({ raw, value, sig, page, context: contextAround(text, start, end) });
+      numbers.push({
+        raw,
+        value,
+        sig,
+        page,
+        loc: unit.label ?? String(page),
+        context: unit.context ?? contextAround(text, start, end),
+      });
     }
   }
 
@@ -256,7 +278,8 @@ export function extractNumbers(pages: PageText[], opts: ExtractOptions = DEFAULT
 export interface DuplicateEntry {
   raw: string;
   count: number;
-  pages: number[];
+  /** 出现的位置（页码、行号或单元格） */
+  locs: string[];
 }
 
 /** 重复数值统计：异常频繁出现的同一金额可能说明数据被复制或编造 */
@@ -267,9 +290,9 @@ export function findDuplicates(numbers: ExtractedNumber[], top = 15): DuplicateE
     const entry = map.get(key);
     if (entry) {
       entry.count++;
-      if (!entry.pages.includes(n.page)) entry.pages.push(n.page);
+      if (!entry.locs.includes(n.loc)) entry.locs.push(n.loc);
     } else {
-      map.set(key, { raw: n.raw, count: 1, pages: [n.page] });
+      map.set(key, { raw: n.raw, count: 1, locs: [n.loc] });
     }
   }
   return [...map.values()]

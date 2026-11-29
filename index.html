@@ -88,6 +88,7 @@
             "dateModified": "%BUILD_DATE%",
             "featureList": [
               "PDF 文本本地解析，文件不上传",
+              "支持 Word（.doc / .docx）、Excel（.xls / .xlsx）、ODS、CSV，表格精确到单元格",
               "支持 TXT（自动识别 UTF-8 / GBK 编码）与 Markdown 文件，按行号定位",
               "首位数字检验（1–9）",
               "第二位数字检验（0–9）",
@@ -155,10 +156,10 @@
 
           <div data-input-panel="pdf">
             <label class="dropzone" id="dropzone">
-              <input type="file" id="file-input" accept="application/pdf,.pdf,.txt,.md,.markdown,text/plain,text/markdown" hidden />
+              <input type="file" id="file-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.xlsm,.ods,.csv,.tsv,.txt,.md,.markdown,application/pdf,text/plain,text/markdown,text/csv" hidden />
               <span class="dz-icon" aria-hidden="true">📄</span>
-              <span class="dz-main">点击选择或拖入 PDF、TXT 或 Markdown 文件</span>
-              <span class="dz-hint">PDF 需带文本层（扫描件请先 OCR）；TXT 自动识别 UTF-8 / GBK 编码，文本文件按行号定位</span>
+              <span class="dz-main">点击选择或拖入文件</span>
+              <span class="dz-hint">支持 PDF、Word（.doc / .docx）、Excel（.xls / .xlsx）、ODS、CSV、TXT、Markdown<br />扫描版 PDF 请先 OCR；表格按单元格定位，文本按行号定位</span>
             </label>
             <div class="progress" id="progress" hidden>
               <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
@@ -269,7 +270,7 @@
                 <button class="btn small" id="export-digits">导出检验结果 CSV</button>
               </div>
             </div>
-            <p class="muted small">点击上方图表中的柱子可以筛选以该数字开头的数字，方便回到原文核查（PDF 显示页码，TXT / Markdown 显示行号）。</p>
+            <p class="muted small">点击上方图表中的柱子可以筛选以该数字开头的数字，方便回到原文核查（PDF 显示页码，Excel / CSV 显示单元格，Word 显示段落或表格行，TXT / Markdown 显示行号）。</p>
             <div class="table-wrap tall"><table class="data-table" id="numbers-table"></table></div>
             <button class="btn small" id="show-more" hidden>显示更多</button>
           </section>
@@ -352,7 +353,7 @@
           <section id="how-to" aria-labelledby="howto-title">
             <h3 id="howto-title">如何用本工具检测 PDF 财报</h3>
             <ol class="steps" id="howto-steps">
-              <li><strong>上传 PDF</strong>：点击页面顶部的上传区域，或把年报、财务报表 PDF 拖进去。文件只在你的浏览器中解析，不会上传。</li>
+              <li><strong>上传文件</strong>：点击页面顶部的上传区域，或把年报、财务报表的 PDF、Word、Excel 或 CSV 文件拖进去。文件只在你的浏览器中解析，不会上传。</li>
               <li><strong>设置页码范围</strong>：年报前半部分多为文字描述，建议把起始页和结束页设为“财务报表及附注”所在的页码。</li>
               <li><strong>检查筛选条件</strong>：工具默认排除年份、日期、百分比、页码和附注编号；如需只统计带千分位的金额，勾选“仅统计金额格式数字”。</li>
               <li><strong>查看结论与对比图</strong>：在首位数字、第二位数字、前两位数字三张图中对比实际分布与本福特标准分布，并查看 MAD、卡方检验等指标和风险等级。</li>
@@ -460,8 +461,8 @@
                 <div class="faq-a">以 MAD 为主。卡方检验对样本量非常敏感：样本很大时，微小偏差也会“显著”；样本较小时，MAD 又可能因随机波动超过阈值。本工具综合两者：MAD 超过阈值且卡方在 1% 水平上显著才判定为偏离，否则提示该偏离可能只是抽样误差。</div>
               </details>
               <details class="faq-item">
-                <summary>支持 TXT、Markdown 和英文财报吗？</summary>
-                <div class="faq-a">支持。除 PDF 外，还可以直接上传 TXT 和 Markdown（.md）文件：TXT 会自动识别 UTF-8、UTF-16 和 GBK/GB18030 编码，Markdown 中的链接地址、图片地址和列表序号会被忽略，结果按行号定位。工具可识别中英文文件中的千分位金额（如 1,234,567.89）、括号负数、全角数字以及 RMB、USD、HKD 等货币前缀，并自动排除网址和邮箱中的数字。Excel 或网页中的数据可以复制后用“粘贴文本”功能分析。</div>
+                <summary>支持 Word、Excel、CSV、TXT 和英文财报吗？</summary>
+                <div class="faq-a">支持。除 PDF 外，还可以直接上传 Word（.doc / .docx）、Excel（.xls / .xlsx）、ODS 和 CSV 文件：Excel 读取单元格的显示值（日期、百分比格式的单元格会被识别并排除），自动跳过 1、2、3… 这样的序号列，结果精确到“Sheet1!B5”这样的单元格；CSV 会自动识别逗号、分号、制表符分隔和 UTF-8 / GBK 编码；Word 读取正文段落和表格，跳过修订中已删除的文字和域代码。也可以上传 TXT 和 Markdown（.md）文件：TXT 会自动识别 UTF-8、UTF-16 和 GBK/GB18030 编码，Markdown 中的链接地址、图片地址和列表序号会被忽略，结果按行号定位。工具可识别中英文文件中的千分位金额（如 1,234,567.89）、括号负数、全角数字以及 RMB、USD、HKD 等货币前缀，并自动排除网址和邮箱中的数字。Excel 或网页中的数据可以复制后用“粘贴文本”功能分析。</div>
               </details>
               <details class="faq-item">
                 <summary>分享检测结果会泄露我的文件吗？</summary>

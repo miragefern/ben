@@ -10,6 +10,14 @@
 ## 功能
 
 - **PDF 解析**：基于 PDF.js，支持中文 PDF（内置 CMap），按坐标拼接文本，避免逐字存储的 PDF 把数字拆散。
+- **Word / Excel / CSV**：
+  - Excel（.xlsx / .xlsm / .xls）与 ODS 由 SheetJS 解析，读取单元格的**显示值**（千分位、百分号原样保留），
+    日期格式单元格（Excel 中存为序列号）与百分比单元格会被识别并排除，自动跳过 1、2、3… 这样的**序号列**，
+    结果精确到单元格（如 `资产负债表!C2`），上下文显示整行。不少系统导出的 HTML 格式 `.xls` 也能读取。
+  - CSV / TSV：逐字段识别（`"1,234,567"` 是一个金额），自动识别逗号、分号、制表符分隔与 UTF-8 / GBK 编码。
+  - Word：`.docx` 读取正文段落和表格行（跳过修订中已删除的文字、域代码、文本框兼容副本）；
+    `.doc`（Word 97–2003）通过 OLE 容器与片段表解析，并还原表格行。位置显示为“第 N 段”或“表 1 第 5 行”。
+  - 加密文件、Word 95 及更早版本的 `.doc` 会给出明确提示。
 - **TXT / Markdown**：自动识别 UTF-8、UTF-16、GBK/GB18030 编码；Markdown 的链接/图片地址、front matter、HTML 标签、
   有序列表序号会被忽略；文本文件按**行号**定位（页码范围筛选也变为行号范围）。网址和邮箱中的数字对所有文件类型都会排除。
 - **智能提取数字**：识别千分位（`1,234,567.89`）、括号负数、全角数字，并自动排除干扰项：
@@ -35,6 +43,9 @@
   （首位数字分布的似然比：本福特 vs 均匀），结果可以生成分享图挑战朋友。
 
 ## 开发
+
+依赖说明：Excel 解析库 SheetJS 按其官方建议从 `cdn.sheetjs.com` 安装（npm 上的旧版本存在已知漏洞），
+`npm install` 需要能访问该地址。PDF.js、SheetJS、cfb、fflate 都按需加载，只在上传对应类型的文件时下载。
 
 ```bash
 npm install
@@ -81,6 +92,8 @@ Open Graph、sitemap、结构化数据等。使用自定义域名时，在仓库
 | `src/extract.ts` | 从文本提取数字及过滤规则 |
 | `src/pdf.ts` | PDF.js 文本提取 |
 | `src/textfile.ts` | TXT / Markdown 读取（编码识别、Markdown 清理、按行拆分） |
+| `src/office.ts` | Word / Excel / ODS / CSV 读取（按单元格、段落、表格行定位） |
+| `tests/fixtures/` | 由 LibreOffice 生成的真实 Office 测试文件，`make_fixtures.py` 可重新生成 |
 | `src/chart.ts` | 实际分布 vs 期望分布对比图（SVG） |
 | `src/demo.ts` | 示例数据生成 |
 | `src/share.ts` | 分享链接编码 / 解码、分享文案、社交平台链接 |

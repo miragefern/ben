@@ -34,7 +34,8 @@ import {
 } from './share';
 import { evaluateChallenge, displayProbability, CHALLENGE_MIN } from './challenge';
 import { textKind, parseTextFile, textToLines, NotTextError } from './textfile';
-import { t, setLang, detectLang, fmtInt, joinList, getLang, type Lang } from './i18n';
+import { officeKind, parseOffice, UnsupportedDocError, type ParsedDocument } from './office';
+import { t, setLang, detectLang, fmtInt, joinList, getLang, type Lang, type Key } from './i18n';
 
 setLang(detectLang(document.documentElement.lang));
 
@@ -46,20 +47,36 @@ interface Source {
   pages: PageText[];
   likelyScanned: boolean;
   isSample?: boolean;
-  /** 定位单位：PDF 按页，TXT / Markdown / 粘贴文本按行 */
-  unit?: 'page' | 'line';
-  /** 总页数或总行数（文本文件的空行不会出现在 pages 中） */
-  unitCount?: number;
-  encoding?: string;
+  /** 定位单位：PDF 按页，TXT / Markdown / 粘贴文本按行，表格按单元格，Word 按段落 / 表格行 */
+  unit?: Unit;
+  /** 结果卡片中“文档规模”一栏 */
+  stat?: { label: string; value: string; note?: string };
 }
 
-const isLineUnit = () => state.source?.unit === 'line';
+type Unit = 'page' | 'line' | 'cell' | 'para';
 
-/** 页码范围选项的标签随定位单位变化（起始页 / 起始行） */
+const UNIT_INFO: Record<Unit, { th: Key; ths: Key; from?: Key; to?: Key }> = {
+  page: { th: 'th.page', ths: 'th.pages', from: 'opt.fromPage', to: 'opt.toPage' },
+  line: { th: 'th.line', ths: 'th.lines', from: 'opt.fromLine', to: 'opt.toLine' },
+  cell: { th: 'th.cell', ths: 'th.cells', from: 'opt.fromRow', to: 'opt.toRow' },
+  // Word 文档没有可靠的页码，不提供范围筛选
+  para: { th: 'th.location', ths: 'th.locations' },
+};
+
+const unitInfo = () => UNIT_INFO[state.source?.unit ?? 'page'];
+
+/** 范围筛选的标签随定位单位变化（起始页 / 起始行）；Word 文档隐藏范围筛选 */
 function updateUnitLabels(): void {
-  const line = isLineUnit();
-  $('opt-from-label').textContent = t(line ? 'opt.fromLine' : 'opt.fromPage');
-  $('opt-to-label').textContent = t(line ? 'opt.toLine' : 'opt.toPage');
+  const info = unitInfo();
+  for (const [id, key] of [
+    ['opt-from', info.from],
+    ['opt-to', info.to],
+  ] as const) {
+    const label = $(`${id}-label`);
+    label.closest<HTMLElement>('.opt')!.hidden = !key;
+    if (key) label.textContent = t(key);
+    else $<HTMLInputElement>(id).value = '';
+  }
 }
 
 const state = {
@@ -224,13 +241,9 @@ function renderTiles(): void {
   $('tiles').innerHTML = [
     tile(t('tile.numbers'), intFmt(ex.numbers.length)),
     tile(t('tile.excluded'), intFmt(excludedTotal), t('tile.found', { n: intFmt(ex.totalCandidates) })),
-    isLineUnit()
-      ? tile(
-          t('tile.lines'),
-          intFmt(state.source!.unitCount ?? state.source!.pages.length),
-          state.source!.encoding ? t('tile.encoding', { e: state.source!.encoding }) : '',
-        )
-      : tile(t('tile.pages'), intFmt(state.source!.unitCount ?? state.source!.pages.length)),
+    state.source!.stat
+      ? tile(state.source!.stat.label, state.source!.stat.value, state.source!.stat.note)
+      : tile(t('tile.pages'), intFmt(state.source!.pages.length)),
     tile(t('tile.firstMad'), r.first.mad.toFixed(4), madNote(r.first)),
     tile(t('tile.firstTwoMad'), r.firstTwo.mad.toFixed(4), madNote(r.firstTwo)),
   ].join('');
@@ -311,11 +324,11 @@ function renderNumbers(): void {
       : t('numbers.filtered', { test: testLabel(state.activeTest), d: state.selectedDigit, n: intFmt(list.length) });
   $('clear-filter').hidden = state.selectedDigit === null;
   $('numbers-table').innerHTML = `
-    <thead><tr><th>${t(isLineUnit() ? 'th.line' : 'th.page')}</th><th>${t('th.number')}</th><th>${t('th.context')}</th></tr></thead>
+    <thead><tr><th>${t(unitInfo().th)}</th><th>${t('th.number')}</th><th>${t('th.context')}</th></tr></thead>
     <tbody>${shown
       .map((n) => {
         const ctx = escapeHtml(n.context).replace('【', '<mark>').replace('】', '</mark>');
-        return `<tr><td>${n.page}</td><td class="num">${escapeHtml(n.raw)}</td><td class="ctx">${ctx}</td></tr>`;
+        return `<tr><td class="loc">${escapeHtml(n.loc)}</td><td class="num">${escapeHtml(n.raw)}</td><td class="ctx">${ctx}</td></tr>`;
       })
       .join('')}</tbody>`;
   const more = $('show-more');
@@ -329,11 +342,11 @@ function renderDuplicates(): void {
   $('dup-table').innerHTML =
     dups.length === 0
       ? `<tbody><tr><td class="muted">${t('dups.none')}</td></tr></tbody>`
-      : `<thead><tr><th>${t('th.value')}</th><th>${t('th.times')}</th><th>${t('th.share')}</th><th>${t(isLineUnit() ? 'th.lines' : 'th.pages')}</th></tr></thead>
+      : `<thead><tr><th>${t('th.value')}</th><th>${t('th.times')}</th><th>${t('th.share')}</th><th>${t(unitInfo().ths)}</th></tr></thead>
         <tbody>${dups
           .map(
             (d) => `<tr><td class="num">${escapeHtml(d.raw)}</td><td>${d.count}</td><td>${pct(d.count / total)}</td>
-              <td>${joinList(d.pages.slice(0, 12))}${d.pages.length > 12 ? '…' : ''}</td></tr>`,
+              <td>${escapeHtml(joinList(d.locs.slice(0, 12)))}${d.locs.length > 12 ? '…' : ''}</td></tr>`,
           )
           .join('')}</tbody>`;
 }
@@ -501,6 +514,25 @@ function loadSource(source: Source): void {
   $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+/** 文档规模：工作表数 / 数据行数 / 段落数 */
+function docStat(doc: ParsedDocument): NonNullable<Source['stat']> {
+  if (doc.unit === 'cell') {
+    if (doc.sheets !== undefined) {
+      return { label: t('tile.sheets'), value: intFmt(doc.sheets), note: t('tile.rows', { n: intFmt(doc.rows ?? 0) }) };
+    }
+    return {
+      label: t('tile.dataRows'),
+      value: intFmt(doc.rows ?? 0),
+      note: doc.encoding ? t('tile.encoding', { e: doc.encoding }) : undefined,
+    };
+  }
+  return {
+    label: t('tile.paragraphs'),
+    value: intFmt(doc.paragraphs ?? 0),
+    note: doc.tables ? t('tile.tables', { n: doc.tables }) : undefined,
+  };
+}
+
 async function handleFile(file: File): Promise<void> {
   const kind = textKind(file.name, file.type);
   if (kind) {
@@ -512,11 +544,38 @@ async function handleFile(file: File): Promise<void> {
         pages: parsed.units,
         likelyScanned: false,
         unit: 'line',
-        unitCount: parsed.lineCount,
-        encoding: parsed.encoding,
+        stat: {
+          label: t('tile.lines'),
+          value: intFmt(parsed.lineCount),
+          note: t('tile.encoding', { e: parsed.encoding }),
+        },
       });
     } catch (err) {
       showError(err instanceof NotTextError ? t('err.binary') : t('err.parse', { msg: String(err) }));
+    }
+    return;
+  }
+
+  const office = officeKind(file.name, file.type);
+  if (office) {
+    const progress = $('progress');
+    progress.hidden = false;
+    $('progress-fill').style.width = '100%';
+    $('progress-text').textContent = t('progress.parsing');
+    showError(null);
+    try {
+      const doc = await parseOffice(await file.arrayBuffer(), office, file.name);
+      progress.hidden = true;
+      loadSource({ name: file.name, pages: doc.units, likelyScanned: false, unit: doc.unit, stat: docStat(doc) });
+    } catch (err) {
+      progress.hidden = true;
+      if (err instanceof UnsupportedDocError) {
+        showError(t(err.reason === 'encrypted' ? 'err.encrypted' : err.reason === 'oldWord' ? 'err.oldWord' : 'err.corrupt'));
+      } else if (err instanceof NotTextError) {
+        showError(t('err.binary'));
+      } else {
+        showError(t('err.parse', { msg: err instanceof Error ? err.message : String(err) }));
+      }
     }
     return;
   }
@@ -540,7 +599,13 @@ async function handleFile(file: File): Promise<void> {
       text.textContent = t('progress.page', { done, total });
     });
     progress.hidden = true;
-    loadSource({ name: file.name, pages: res.pages, likelyScanned: res.likelyScanned, unit: 'page' });
+    loadSource({
+      name: file.name,
+      pages: res.pages,
+      likelyScanned: res.likelyScanned,
+      unit: 'page',
+      stat: { label: t('tile.pages'), value: intFmt(res.pageCount) },
+    });
   } catch (err) {
     progress.hidden = true;
     const msg = err instanceof Error ? err.message : String(err);
@@ -614,7 +679,7 @@ $('text-analyze').addEventListener('click', () => {
     pages: textToLines(text, 'txt'),
     likelyScanned: false,
     unit: 'line',
-    unitCount: text.split(/\r\n|\r|\n/).length,
+    stat: { label: t('tile.lines'), value: intFmt(text.split(/\r\n|\r|\n/).length) },
   });
 });
 
@@ -645,9 +710,9 @@ $('export-numbers').addEventListener('click', () => {
   downloadCsv(t('csv.numbersFile', { t: baseName() }), [
     t('csv.numbersHead')
       .split('|')
-      .map((h, i) => (i === 0 ? t(isLineUnit() ? 'th.line' : 'th.page') : h)),
+      .map((h, i) => (i === 0 ? t(unitInfo().th) : h)),
     ...state.extract.numbers.map((n) => [
-      n.page,
+      n.loc,
       n.raw,
       n.value,
       digitFor('first', n.sig) ?? '',
