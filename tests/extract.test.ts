@@ -1,0 +1,92 @@
+import { describe, it, expect } from 'vitest';
+import { extractNumbers, findDuplicates, DEFAULT_OPTIONS } from '../src/extract';
+import { generateDemo } from '../src/demo';
+import { runTest } from '../src/benford';
+
+const run = (text: string, opts = {}) =>
+  extractNumbers([{ page: 1, text }], { ...DEFAULT_OPTIONS, ...opts });
+const raws = (text: string, opts = {}) => run(text, opts).numbers.map((n) => n.raw);
+
+describe('数字提取', () => {
+  it('识别千分位、小数与括号负数', () => {
+    expect(raws('营业收入 1,234,567.89 上期 (98,765.00) 其他 345.6')).toEqual([
+      '1,234,567.89',
+      '98,765.00',
+      '345.6',
+    ]);
+  });
+
+  it('全角数字被统一', () => {
+    expect(raws('金额１２３，４５６')).toEqual(['123,456']);
+  });
+
+  it('排除年份和日期', () => {
+    const r = run('截至2023年12月31日，2024-06-30，报告期 2022 收入 5,000');
+    expect(r.numbers.map((n) => n.raw)).toEqual(['5,000']);
+    expect(r.excluded.date).toBeGreaterThan(0);
+    expect(r.excluded.year).toBe(1);
+  });
+
+  it('排除百分比', () => {
+    const r = run('毛利率 35.6% 同比增长 12.3 个百分点 金额 789');
+    expect(r.numbers.map((n) => n.raw)).toEqual(['789']);
+    expect(r.excluded.percent).toBe(2);
+    expect(raws('毛利率 35.6%', { excludePercent: false })).toEqual(['35.6']);
+  });
+
+  it('排除页码、序号和小数字', () => {
+    const r = run('第 12 页 附注五、3 共 25 项 金额 1,000');
+    expect(r.numbers.map((n) => n.raw)).toEqual(['1,000']);
+  });
+
+  it('排除型号和代码，但保留货币前缀', () => {
+    expect(raws('5G 基站 ISO9001 代码 000001 RMB1,200 USD3,400')).toEqual(['1,200', '3,400']);
+  });
+
+  it('仅金额格式模式', () => {
+    expect(raws('股票代码 600519 收入 12,345 单价 88.50', { amountsOnly: true })).toEqual(['12,345', '88.50']);
+  });
+
+  it('去重模式', () => {
+    const r = run('合计 5,000 合计 5,000 另 6,000', { dedupe: true });
+    expect(r.numbers.map((n) => n.raw)).toEqual(['5,000', '6,000']);
+    expect(r.excluded.duplicate).toBe(1);
+  });
+
+  it('页码范围', () => {
+    const r = extractNumbers(
+      [
+        { page: 1, text: '100' },
+        { page: 2, text: '200' },
+        { page: 3, text: '300' },
+      ],
+      { ...DEFAULT_OPTIONS, pageFrom: 2, pageTo: 2 },
+    );
+    expect(r.numbers.map((n) => n.raw)).toEqual(['200']);
+  });
+
+  it('记录上下文', () => {
+    const [n] = run('应收账款 1,234.00 元').numbers;
+    expect(n.context).toContain('【1,234.00】');
+    expect(n.sig).toBe('123400');
+  });
+
+  it('重复数值统计', () => {
+    const r = run('1,000 2,000 1,000 1,000 2,000 3,000');
+    const d = findDuplicates(r.numbers);
+    expect(d[0]).toMatchObject({ raw: '1,000', count: 3 });
+    expect(d[1]).toMatchObject({ raw: '2,000', count: 2 });
+  });
+});
+
+describe('示例数据', () => {
+  it('自然数据符合、编造数据不符合', () => {
+    const natural = extractNumbers(generateDemo('natural'));
+    const fabricated = extractNumbers(generateDemo('fabricated'));
+    expect(natural.numbers.length).toBeGreaterThan(1000);
+    const nr = runTest('first', natural.numbers.map((n) => n.sig));
+    const fr = runTest('first', fabricated.numbers.map((n) => n.sig));
+    expect(['close', 'acceptable']).toContain(nr.conformity);
+    expect(fr.conformity).toBe('nonconformity');
+  });
+});

@@ -1,0 +1,250 @@
+/**
+ * 从文本中提取适合做本福特检验的数字。
+ *
+ * 财报里混有大量“不是金额”的数字：年份、日期、页码、附注编号、百分比、
+ * 股票代码等。它们不服从本福特定律，会污染检验结果，所以需要过滤。
+ * 每一种过滤都会记录原因，方便用户核对。
+ */
+
+import { significantDigits } from './benford';
+
+export interface PageText {
+  page: number;
+  text: string;
+}
+
+export interface ExtractOptions {
+  /** 绝对值小于该值的数字被排除（默认 10，排除附注编号、序号等） */
+  minValue: number;
+  excludePercent: boolean;
+  excludeYears: boolean;
+  excludeDates: boolean;
+  /** 仅保留带千分位分隔符或小数点的数字（财务报表金额通常如此） */
+  amountsOnly: boolean;
+  /** 相同数值只统计一次（报表中同一数字常在多处重复出现） */
+  dedupe: boolean;
+  pageFrom?: number;
+  pageTo?: number;
+}
+
+export const DEFAULT_OPTIONS: ExtractOptions = {
+  minValue: 10,
+  excludePercent: true,
+  excludeYears: true,
+  excludeDates: true,
+  amountsOnly: false,
+  dedupe: false,
+};
+
+export interface ExtractedNumber {
+  raw: string; // 原文中的写法，如 "1,234.56"
+  value: number; // 绝对值
+  sig: string; // 有效数字串，如 "123456"
+  page: number;
+  context: string; // 前后文，便于定位
+}
+
+export type ExcludeReason =
+  | 'percent'
+  | 'year'
+  | 'date'
+  | 'small'
+  | 'notAmount'
+  | 'code'
+  | 'ordinal'
+  | 'duplicate';
+
+export const EXCLUDE_LABELS: Record<ExcludeReason, string> = {
+  percent: '百分比',
+  year: '年份',
+  date: '日期/时间',
+  small: '小于最小数值',
+  notAmount: '非金额格式',
+  code: '编号/代码',
+  ordinal: '页码/序号',
+  duplicate: '重复数值',
+};
+
+export interface ExtractResult {
+  numbers: ExtractedNumber[];
+  excluded: Record<ExcludeReason, number>;
+  totalCandidates: number;
+}
+
+// 日期与时间：这些片段在匹配数字前会被整体屏蔽
+const DATE_PATTERNS: RegExp[] = [
+  /\d{4}\s*年\s*(?:\d{1,2}\s*月\s*(?:\d{1,2}\s*日)?)?(?:度)?/g,
+  /\d{1,2}\s*月\s*\d{1,2}\s*日/g,
+  /\d{1,2}\s*月份?/g,
+  /\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b/g,
+  /\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b/g,
+  /\b\d{1,2}:\d{2}(?::\d{2})?\b/g,
+  /\b(?:FY|Q[1-4]|H[12])\s?\d{2,4}\b/gi,
+];
+
+// 数字：带千分位的写法或普通写法，可带小数
+const NUMBER_RE = /(?<![\d.,])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d])/g;
+
+const CURRENCY_PREFIX = /(?:RMB|CNY|USD|HKD|EUR|GBP|JPY|SGD)$/;
+const UNIT_SUFFIX = /^(?:k|m|mn|bn|b|million|billion|thousand)(?![a-z])/i;
+const ORDINAL_BEFORE = /第\s*$/;
+const ORDINAL_AFTER = /^\s*(?:页|章|节|条|项|款|号|名|届|次|期|季度|个月|天|日|周|年)/;
+const PERCENT_AFTER = /^\s*(?:%|‰|个百分点|百分点|bps?\b)/i;
+
+/** 统一全角字符与特殊负号，方便后续正则处理 */
+export function normalizeText(text: string): string {
+  return text.normalize('NFKC').replace(/[−‒–—]/g, '-');
+}
+
+function maskDates(text: string): string {
+  let masked = text;
+  for (const re of DATE_PATTERNS) {
+    masked = masked.replace(re, (m) => ' '.repeat(m.length));
+  }
+  return masked;
+}
+
+function contextAround(text: string, start: number, end: number): string {
+  const before = text.slice(Math.max(0, start - 24), start);
+  const after = text.slice(end, end + 24);
+  return `${before}【${text.slice(start, end)}】${after}`.replace(/\s+/g, ' ').trim();
+}
+
+export function extractNumbers(pages: PageText[], opts: ExtractOptions = DEFAULT_OPTIONS): ExtractResult {
+  const excluded: Record<ExcludeReason, number> = {
+    percent: 0,
+    year: 0,
+    date: 0,
+    small: 0,
+    notAmount: 0,
+    code: 0,
+    ordinal: 0,
+    duplicate: 0,
+  };
+  const numbers: ExtractedNumber[] = [];
+  const seen = new Set<string>();
+  let totalCandidates = 0;
+
+  for (const { page, text: rawText } of pages) {
+    if (opts.pageFrom !== undefined && page < opts.pageFrom) continue;
+    if (opts.pageTo !== undefined && page > opts.pageTo) continue;
+
+    const text = normalizeText(rawText);
+    let scanText = text;
+
+    if (opts.excludeDates) {
+      scanText = maskDates(text);
+      // 统计被屏蔽掉的日期中的数字个数
+      for (const m of text.matchAll(NUMBER_RE)) {
+        const idx = m.index ?? 0;
+        if (scanText.slice(idx, idx + m[0].length).trim() === '') {
+          excluded.date++;
+          totalCandidates++;
+        }
+      }
+    }
+
+    for (const m of scanText.matchAll(NUMBER_RE)) {
+      totalCandidates++;
+      const raw = m[1];
+      const start = m.index ?? 0;
+      const end = start + raw.length;
+      const before = scanText.slice(Math.max(0, start - 12), start);
+      const after = scanText.slice(end, end + 12);
+
+      // 与英文字母紧邻的通常是型号、代码（如 5G、H1N1、ISO9001），货币前缀除外
+      const prevChar = before.slice(-1);
+      if (/[A-Za-z]/.test(prevChar) && !CURRENCY_PREFIX.test(before)) {
+        excluded.code++;
+        continue;
+      }
+      if (/^[A-Za-z]/.test(after) && !UNIT_SUFFIX.test(after)) {
+        excluded.code++;
+        continue;
+      }
+
+      if (PERCENT_AFTER.test(after)) {
+        if (opts.excludePercent) {
+          excluded.percent++;
+          continue;
+        }
+      }
+
+      if (ORDINAL_BEFORE.test(before) || ORDINAL_AFTER.test(after)) {
+        excluded.ordinal++;
+        continue;
+      }
+
+      const hasSeparator = raw.includes(',');
+      const hasDecimal = raw.includes('.');
+      const plain = raw.replace(/,/g, '');
+
+      // 以 0 开头的整数（如 000001、0755）是代码或区号
+      if (!hasDecimal && plain.length > 1 && plain.startsWith('0')) {
+        excluded.code++;
+        continue;
+      }
+
+      const value = Math.abs(Number(plain));
+
+      if (opts.excludeYears && !hasSeparator && !hasDecimal && plain.length === 4 && value >= 1900 && value <= 2099) {
+        excluded.year++;
+        continue;
+      }
+
+      if (opts.amountsOnly && !hasSeparator && !hasDecimal) {
+        excluded.notAmount++;
+        continue;
+      }
+
+      if (!(value >= opts.minValue) || value === 0) {
+        excluded.small++;
+        continue;
+      }
+
+      const sig = significantDigits(plain);
+      if (sig.length === 0) {
+        excluded.small++;
+        continue;
+      }
+
+      if (opts.dedupe) {
+        const key = String(value);
+        if (seen.has(key)) {
+          excluded.duplicate++;
+          continue;
+        }
+        seen.add(key);
+      }
+
+      numbers.push({ raw, value, sig, page, context: contextAround(text, start, end) });
+    }
+  }
+
+  return { numbers, excluded, totalCandidates };
+}
+
+export interface DuplicateEntry {
+  raw: string;
+  count: number;
+  pages: number[];
+}
+
+/** 重复数值统计：异常频繁出现的同一金额可能说明数据被复制或编造 */
+export function findDuplicates(numbers: ExtractedNumber[], top = 15): DuplicateEntry[] {
+  const map = new Map<string, DuplicateEntry>();
+  for (const n of numbers) {
+    const key = String(n.value);
+    const entry = map.get(key);
+    if (entry) {
+      entry.count++;
+      if (!entry.pages.includes(n.page)) entry.pages.push(n.page);
+    } else {
+      map.set(key, { raw: n.raw, count: 1, pages: [n.page] });
+    }
+  }
+  return [...map.values()]
+    .filter((e) => e.count > 1)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, top);
+}

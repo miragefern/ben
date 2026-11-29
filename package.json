@@ -1,0 +1,24 @@
+{
+  "name": "benford-pdf-checker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "在浏览器中用本福特定律检查 PDF（如公司财报）中的数字分布是否可疑",
+  "scripts": {
+    "predev": "node scripts/copy-pdfjs-assets.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/copy-pdfjs-assets.mjs",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
