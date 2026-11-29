@@ -2,8 +2,8 @@
 
 > 免费的本福特定律在线检测工具：在浏览器中提取 PDF 年报、财务报表中的金额，进行首位数字、第二位数字和前两位数字检验，与本福特标准分布对比，输出 MAD、卡方检验等指标并定位可疑数字。文件只在本地处理，不会上传。
 
-- 网址：%SITE_URL%
-- 语言：简体中文（附英文简介）
+- 网址：%SITE_URL%（中文） / %SITE_URL%en/（English）
+- 语言：简体中文、English
 - 价格：免费，无需注册
 - 隐私：纯前端应用，PDF 使用 PDF.js 在浏览器内解析，不上传服务器
 - 最后更新：%BUILD_DATE%
@@ -38,6 +38,7 @@
 ## 页面
 
 - [工具与说明](%SITE_URL%)：在线检测工具及本福特定律完整说明
+- [English version](%SITE_URL%en/)：the same tool and guide in English
 - [什么是本福特定律](%SITE_URL%#what)
 - [使用步骤](%SITE_URL%#how-to)
 - [检验方法与判定标准](%SITE_URL%#methods)
@@ -52,3 +53,15 @@
 - Hill, T. P. (1995). A statistical derivation of the significant-digit law. Statistical Science, 10(4), 354–363.
 - Nigrini, M. J. (2012). Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection. Wiley.
 - Rauch, B., Göttsche, M., Brähler, G., & Engel, S. (2011). Fact and fiction in EU-governmental economic data. German Economic Review, 12(3), 243–255.
+
+## English summary
+
+Benford's Law Checker (%SITE_URL%en/) is a free, privacy-first web app that extracts numbers from PDF annual reports and financial statements in the browser (nothing is uploaded) and runs Benford's Law first-digit, second-digit and first-two-digits tests.
+
+- Benford's Law: in many naturally occurring data sets spanning several orders of magnitude, the first digit d occurs with probability P(d) = log10(1 + 1/d): 1 = 30.1%, 2 = 17.6%, 3 = 12.5%, 4 = 9.7%, 5 = 7.9%, 6 = 6.7%, 7 = 5.8%, 8 = 5.1%, 9 = 4.6%.
+- Reports mean absolute deviation (MAD) with Nigrini's (2012) conformity ranges (first digit: ≤0.006 close, ≤0.012 acceptable, ≤0.015 marginal, >0.015 nonconformity), plus chi-square, Kolmogorov–Smirnov and per-digit Z statistics.
+- Small-sample correction: a deviation is reported only when MAD exceeds the threshold and chi-square is significant at the 1% level.
+- Excludes years, dates, percentages, page numbers and note references automatically (Chinese and English formats); click any digit to list matching amounts with page number and context.
+- Share images and links carry only digit-count statistics; every shared item states that the result is statistical screening, not evidence of fraud.
+- A deviation from Benford's Law is not proof of fraud; bounded data, assigned numbers and small samples do not follow it.
+

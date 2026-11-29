@@ -13,7 +13,14 @@
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
     <link rel="canonical" href="%SITE_URL%" />
     <link rel="alternate" hreflang="zh-CN" href="%SITE_URL%" />
+    <link rel="alternate" hreflang="en" href="%SITE_URL%en/" />
     <link rel="alternate" hreflang="x-default" href="%SITE_URL%" />
+    <script>
+      // 记住的语言偏好：之前选过英文就直接跳到英文页（保留 # 分享数据）
+      try {
+        if (localStorage.getItem('benford-lang') === 'en') location.replace('en/' + location.hash);
+      } catch (e) {}
+    </script>
 
     <!-- 百度 / 国内搜索引擎与移动端 -->
     <meta name="applicable-device" content="pc,mobile" />
@@ -24,6 +31,7 @@
     <!-- Open Graph / 社交分享 -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_CN" />
+    <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:site_name" content="本福特定律检查器" />
     <meta property="og:title" content="本福特定律在线检测工具 - PDF财报数字造假分析" />
     <meta property="og:description" content="上传PDF财报，一键检验数字分布是否符合本福特定律，定位可疑金额。免费、无需注册、文件不上传。" />
@@ -112,6 +120,13 @@
     <a class="skip-link" href="#guide">跳到本福特定律说明</a>
     <div class="page">
       <header class="site-header">
+        <div class="topbar">
+          <span class="brand">本福特定律检查器</span>
+          <nav class="lang-switch" aria-label="语言 Language">
+            <a href="./" data-lang="zh" hreflang="zh-CN" lang="zh-CN" aria-current="page">中文</a>
+            <a href="en/" data-lang="en" hreflang="en" lang="en">EN</a>
+          </nav>
+        </div>
         <h1>本福特定律在线检测工具：PDF 财报数字造假分析</h1>
         <p class="subtitle">
           上传 PDF（如上市公司年报、财务报表、审计底稿），自动提取其中的金额，进行首位数字、第二位数字、前两位数字检验，
@@ -471,6 +486,7 @@
 
           <section id="english" lang="en" aria-labelledby="en-title">
             <h3 id="en-title">In English: Benford's Law Checker for PDF financial statements</h3>
+            <p class="small"><a href="en/" hreflang="en">Read the full English version →</a></p>
             <p class="small">
               A free, privacy-first online tool that extracts numbers from PDF annual reports and financial statements in your browser
               (nothing is uploaded) and runs Benford's Law first-digit, second-digit and first-two-digits tests. It reports the
@@ -486,6 +502,7 @@
         <p>
           本福特定律检查器 · 免费开源的本福特定律在线检测工具 ·
           <a href="https://github.com/miragefern/ben" rel="noopener">源代码</a> ·
+          <a href="en/" hreflang="en" lang="en">English</a> ·
           <a href="llms.txt">llms.txt</a>
         </p>
         <p>检验结果仅供参考，不构成审计意见或投资建议。</p>

@@ -7,7 +7,7 @@ import {
   challengeShareText,
   socialLinks,
   cleanTitle,
-  DISCLAIMER,
+  disclaimer,
   type Results,
 } from '../src/share';
 import { evaluateChallenge, displayProbability } from '../src/challenge';
@@ -70,7 +70,7 @@ describe('分享文案', () => {
     const text = shareText('示例', resultsFor('fabricated'), 'https://x.test/#r=1');
     expect(text).toContain('《示例》');
     expect(text).toContain('🚩');
-    expect(text).toContain(DISCLAIMER);
+    expect(text).toContain(disclaimer());
     expect(text).toContain('https://x.test/#r=1');
   });
 

@@ -13,6 +13,7 @@ import {
   type TestKind,
   type TestResult,
 } from './benford';
+import { t, fmtInt, joinList } from './i18n';
 
 export type Results = Record<TestKind, TestResult>;
 
@@ -98,21 +99,13 @@ export function decodeShare(hash: string): SharedResult | null {
 // ---------------------------------------------------------------------------
 // 文案
 
-export const RISK_LABELS: Record<RiskLevel, string> = {
-  insufficient: '样本不足',
-  low: '低风险',
-  medium: '中等风险',
-  high: '高风险',
-};
+export function riskLabel(level: RiskLevel): string {
+  return t(`risk.${level}`);
+}
 
-export const RISK_ICONS: Record<RiskLevel, string> = {
-  insufficient: 'ℹ️',
-  low: '✅',
-  medium: '⚠️',
-  high: '🚩',
-};
-
-export const DISCLAIMER = '统计筛查结果，仅供参考，不代表存在造假';
+export function disclaimer(): string {
+  return t('disclaimer');
+}
 
 /** 显著偏多的前两位数字组合 */
 export function topSpikes(results: Results, limit = 3): number[] {
@@ -125,25 +118,32 @@ export function topSpikes(results: Results, limit = 3): number[] {
 
 export function shareText(title: string, results: Results, url: string): string {
   const v = overallVerdict(results);
-  const subject = cleanTitle(title) ? `《${cleanTitle(title)}》` : '一份财报';
-  const n = results.first.n.toLocaleString('zh-CN');
+  const clean = cleanTitle(title);
+  const subject = clean ? t('share.subject', { t: clean }) : t('share.subjectDefault');
   let body: string;
   switch (v.level) {
     case 'high': {
       const spikes = topSpikes(results);
-      body = `🚩 数字分布明显偏离本福特定律${spikes.length ? `，${spikes.join('、')} 开头的金额异常偏多` : ''}`;
+      body = t('share.high', { spikes: spikes.length ? t('share.highSpikes', { list: joinList(spikes) }) : '' });
       break;
     }
     case 'medium':
-      body = '⚠️ 数字分布与本福特定律存在一定偏离';
+      body = t('share.medium');
       break;
     case 'low':
-      body = '✅ 数字分布基本符合本福特定律';
+      body = t('share.low');
       break;
     default:
-      body = 'ℹ️ 样本量不足，暂时无法判断';
+      body = t('share.insufficient');
   }
-  return `我用本福特定律检测了${subject}的 ${n} 个数字：${body}（首位数字 MAD ${results.first.mad.toFixed(4)}）。${DISCLAIMER}。\n你也来测测：${url}`;
+  return t('share.text', {
+    subject,
+    n: fmtInt(results.first.n),
+    body,
+    mad: results.first.mad.toFixed(4),
+    disclaimer: disclaimer(),
+    url,
+  });
 }
 
 export interface ChallengeOutcome {
@@ -152,8 +152,8 @@ export interface ChallengeOutcome {
 }
 
 export function challengeShareText(o: ChallengeOutcome, url: string): string {
-  const verdict = o.caught ? '结果被本福特定律一眼识破 😅' : '居然骗过了本福特定律 😎';
-  return `我凭感觉编了 ${o.n} 个“财报数字”，${verdict}。你能编出骗过它的假账吗？来挑战：${url}`;
+  const verdict = t(o.caught ? 'challenge.share.caught' : 'challenge.share.passed');
+  return t('challenge.share.text', { n: o.n, verdict, url });
 }
 
 // ---------------------------------------------------------------------------
@@ -169,10 +169,10 @@ export function socialLinks(text: string, url: string, title: string): SocialLin
   const e = encodeURIComponent;
   const textOnly = text.replace(url, '').trim();
   return [
-    { id: 'weibo', label: '微博', href: `https://service.weibo.com/share/share.php?url=${e(url)}&title=${e(textOnly)}` },
+    { id: 'weibo', label: t('social.weibo'), href: `https://service.weibo.com/share/share.php?url=${e(url)}&title=${e(textOnly)}` },
     { id: 'x', label: 'X', href: `https://twitter.com/intent/tweet?text=${e(textOnly)}&url=${e(url)}` },
     { id: 'linkedin', label: 'LinkedIn', href: `https://www.linkedin.com/sharing/share-offsite/?url=${e(url)}` },
     { id: 'telegram', label: 'Telegram', href: `https://t.me/share/url?url=${e(url)}&text=${e(textOnly)}` },
-    { id: 'email', label: '邮件', href: `mailto:?subject=${e(title)}&body=${e(text)}` },
+    { id: 'email', label: t('social.email'), href: `mailto:?subject=${e(title)}&body=${e(text)}` },
   ];
 }

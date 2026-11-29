@@ -3,9 +3,9 @@ import {
   runTest,
   overallVerdict,
   digitFor,
-  CONFORMITY_LABELS,
+  conformityLabel,
   MAD_THRESHOLDS,
-  TEST_LABELS,
+  testLabel,
   type TestKind,
   type TestResult,
 } from './benford';
@@ -13,7 +13,7 @@ import {
   extractNumbers,
   findDuplicates,
   DEFAULT_OPTIONS,
-  EXCLUDE_LABELS,
+  excludeLabel,
   type ExtractOptions,
   type ExtractResult,
   type PageText,
@@ -29,10 +29,13 @@ import {
   shareText,
   challengeShareText,
   cleanTitle,
-  RISK_LABELS,
+  riskLabel,
   topSpikes,
 } from './share';
 import { evaluateChallenge, displayProbability, CHALLENGE_MIN } from './challenge';
+import { t, setLang, detectLang, fmtInt, joinList, getLang, type Lang } from './i18n';
+
+setLang(detectLang(document.documentElement.lang));
 
 // ---------------------------------------------------------------------------
 // 状态
@@ -41,6 +44,7 @@ interface Source {
   name: string;
   pages: PageText[];
   likelyScanned: boolean;
+  isSample?: boolean;
 }
 
 const state = {
@@ -55,11 +59,6 @@ const state = {
   shareTitle: '',
 };
 
-const TEST_DESC: Record<TestKind, string> = {
-  first: '每个数字的第一位有效数字（1–9）。本福特定律期望 1 开头约占 30.1%，9 开头约占 4.6%。',
-  second: '每个数字的第二位有效数字（0–9），仅统计至少两位有效数字的数。期望分布较平缓，偏差往往反映凑整或舍入。',
-  firstTwo: '前两位有效数字（10–99）。最灵敏的检验，可定位被“偏爱”的具体数字组合；需要较大的样本量（最好 1000 个以上）。',
-};
 
 // ---------------------------------------------------------------------------
 // 工具函数
@@ -71,7 +70,7 @@ function escapeHtml(s: string): string {
 }
 
 const pct = (v: number, d = 2) => `${(v * 100).toFixed(d)}%`;
-const intFmt = (v: number) => v.toLocaleString('zh-CN');
+const intFmt = fmtInt;
 
 function showError(msg: string | null): void {
   const e = $('error');
@@ -170,16 +169,14 @@ function renderVerdict(): void {
   const results = state.results!;
   const v = overallVerdict(results);
   const icon = { insufficient: 'ℹ️', low: '✅', medium: '⚠️', high: '🚩' }[v.level];
-  const label = { insufficient: '无法判断', low: '低风险', medium: '中等风险', high: '高风险' }[v.level];
-  const scanned = state.source?.likelyScanned
-    ? '<p class="warn">这个 PDF 几乎没有可提取的文字，可能是扫描件。请先用 OCR 工具转换为可搜索的 PDF 再分析。</p>'
-    : '';
+  const label = riskLabel(v.level);
+  const scanned = state.source?.likelyScanned ? `<p class="warn">${t('ui.scanned')}</p>` : '';
   const el = $('verdict');
   el.className = `card verdict verdict-${v.level}`;
   el.innerHTML = `
     <div class="verdict-head">
       <span class="status-pill status-${v.level}">${icon} ${label}</span>
-      <span class="muted small">${escapeHtml(state.source!.name)}${state.shared ? '（分享的结果）' : ''}</span>
+      <span class="muted small">${escapeHtml(state.source!.name)}${state.shared ? t('ui.sharedSuffix') : ''}</span>
     </div>
     <h2>${v.title}</h2>
     ${scanned}
@@ -187,9 +184,9 @@ function renderVerdict(): void {
 }
 
 function madNote(r: TestResult): string {
-  const label = CONFORMITY_LABELS[r.conformity];
+  const label = conformityLabel(r.conformity);
   const weak = (r.conformity === 'marginal' || r.conformity === 'nonconformity') && !r.significantDeviation;
-  return weak ? `${label}（可能为抽样误差）` : label;
+  return weak ? t('ui.maybeNoise', { label }) : label;
 }
 
 function renderTiles(): void {
@@ -200,27 +197,27 @@ function renderTiles(): void {
     }</div>`;
   if (state.shared || !state.extract) {
     $('tiles').innerHTML = [
-      tile('参与检验的数字', intFmt(r.first.n)),
-      tile('首位数字 MAD', r.first.mad.toFixed(4), madNote(r.first)),
-      tile('第二位 MAD', r.second.mad.toFixed(4), madNote(r.second)),
-      tile('前两位 MAD', r.firstTwo.mad.toFixed(4), madNote(r.firstTwo)),
+      tile(t('tile.numbers'), intFmt(r.first.n)),
+      tile(t('tile.firstMad'), r.first.mad.toFixed(4), madNote(r.first)),
+      tile(t('tile.secondMad'), r.second.mad.toFixed(4), madNote(r.second)),
+      tile(t('tile.firstTwoMad'), r.firstTwo.mad.toFixed(4), madNote(r.firstTwo)),
     ].join('');
     return;
   }
   const ex = state.extract;
   const excludedTotal = Object.values(ex.excluded).reduce((a, b) => a + b, 0);
   $('tiles').innerHTML = [
-    tile('参与检验的数字', intFmt(ex.numbers.length)),
-    tile('已排除', intFmt(excludedTotal), `共识别 ${intFmt(ex.totalCandidates)} 个`),
-    tile('文档页数', intFmt(state.source!.pages.length)),
-    tile('首位数字 MAD', r.first.mad.toFixed(4), madNote(r.first)),
-    tile('前两位 MAD', r.firstTwo.mad.toFixed(4), madNote(r.firstTwo)),
+    tile(t('tile.numbers'), intFmt(ex.numbers.length)),
+    tile(t('tile.excluded'), intFmt(excludedTotal), t('tile.found', { n: intFmt(ex.totalCandidates) })),
+    tile(t('tile.pages'), intFmt(state.source!.pages.length)),
+    tile(t('tile.firstMad'), r.first.mad.toFixed(4), madNote(r.first)),
+    tile(t('tile.firstTwoMad'), r.firstTwo.mad.toFixed(4), madNote(r.firstTwo)),
   ].join('');
 }
 
 function renderTest(): void {
   const result = state.results![state.activeTest];
-  $('test-desc').textContent = TEST_DESC[state.activeTest];
+  $('test-desc').textContent = t(`desc.${state.activeTest}`);
 
   renderChart($('chart'), result, {
     selected: state.selectedDigit,
@@ -240,31 +237,34 @@ function renderTest(): void {
   const sigCount = result.rows.filter((r) => r.significance > 0).length;
   $('stats').innerHTML = `
     <div class="stat">
-      <div class="stat-label">MAD（平均绝对偏差）</div>
+      <div class="stat-label">${t('stat.mad')}</div>
       <div class="stat-value">${result.mad.toFixed(4)}</div>
-      <div class="stat-note"><span class="conf conf-${result.conformity}">${CONFORMITY_LABELS[result.conformity]}</span>
-        阈值 ${t1} / ${t2} / ${t3}<br />随机波动参考值 ≈ ${result.expectedMad.toFixed(4)}</div>
+      <div class="stat-note"><span class="conf conf-${result.conformity}">${conformityLabel(result.conformity)}</span>
+        ${t('stat.thresholds', { a: t1, b: t2, c: t3 })}<br />${t('stat.noise', { v: result.expectedMad.toFixed(4) })}</div>
     </div>
     <div class="stat">
-      <div class="stat-label">卡方检验 χ²（自由度 ${result.df}）</div>
+      <div class="stat-label">${t('stat.chi', { df: result.df })}</div>
       <div class="stat-value">${result.chiSquare.toFixed(2)}</div>
-      <div class="stat-note">p = ${pText}${result.pValue < 0.05 ? '，在 5% 水平上显著' : '，不显著'}</div>
+      <div class="stat-note">p = ${pText}${t(result.pValue < 0.05 ? 'stat.sig5' : 'stat.notSig')}</div>
     </div>
     <div class="stat">
-      <div class="stat-label">K-S 检验 D</div>
+      <div class="stat-label">${t('stat.ks')}</div>
       <div class="stat-value">${result.ks.toFixed(4)}</div>
-      <div class="stat-note">5% 临界值 ${result.ksCritical.toFixed(4)}，${ksOk ? '符合' : '不符合'}</div>
+      <div class="stat-note">${t('stat.ksNote', { c: result.ksCritical.toFixed(4), ok: t(ksOk ? 'stat.ksOk' : 'stat.ksBad') })}</div>
     </div>
     <div class="stat">
-      <div class="stat-label">显著偏离的数字位</div>
+      <div class="stat-label">${t('stat.sigDigits')}</div>
       <div class="stat-value">${sigCount} / ${result.rows.length}</div>
-      <div class="stat-note">Z &gt; 1.96（样本量 n = ${intFmt(result.n)}）</div>
+      <div class="stat-note">${t('stat.sigNote', { n: intFmt(result.n) })}</div>
     </div>`;
 
   const sigLabel = (s: number, diff: number) =>
-    s === 0 ? '' : `${s === 2 ? '⚠ 1%' : '△ 5%'} ${diff > 0 ? '偏多' : '偏少'}`;
+    s === 0 ? '' : `${s === 2 ? '⚠ 1%' : '△ 5%'} ${t(diff > 0 ? 'sig.over' : 'sig.under')}`;
+  const heads = (['th.digit', 'th.count', 'th.actual', 'th.expected', 'th.diff', 'th.z', 'th.sig'] as const)
+    .map((k) => `<th>${t(k)}</th>`)
+    .join('');
   $('digit-table').innerHTML = `
-    <thead><tr><th>数字</th><th>个数</th><th>实际比例</th><th>期望比例</th><th>差异</th><th>Z 值</th><th>显著性</th></tr></thead>
+    <thead><tr>${heads}</tr></thead>
     <tbody>${result.rows
       .map(
         (r) => `<tr class="${r.significance === 2 ? 'row-flag' : ''}">
@@ -286,11 +286,11 @@ function renderNumbers(): void {
   const shown = list.slice(0, state.numbersShown);
   $('numbers-title').textContent =
     state.selectedDigit === null
-      ? `提取到的数字（${intFmt(list.length)}）`
-      : `${TEST_LABELS[state.activeTest]}为 ${state.selectedDigit} 的数字（${intFmt(list.length)}）`;
+      ? t('numbers.all', { n: intFmt(list.length) })
+      : t('numbers.filtered', { test: testLabel(state.activeTest), d: state.selectedDigit, n: intFmt(list.length) });
   $('clear-filter').hidden = state.selectedDigit === null;
   $('numbers-table').innerHTML = `
-    <thead><tr><th>页码</th><th>数字</th><th>上下文</th></tr></thead>
+    <thead><tr><th>${t('th.page')}</th><th>${t('th.number')}</th><th>${t('th.context')}</th></tr></thead>
     <tbody>${shown
       .map((n) => {
         const ctx = escapeHtml(n.context).replace('【', '<mark>').replace('】', '</mark>');
@@ -299,7 +299,7 @@ function renderNumbers(): void {
       .join('')}</tbody>`;
   const more = $('show-more');
   more.hidden = list.length <= state.numbersShown;
-  more.textContent = `显示更多（还有 ${intFmt(list.length - shown.length)} 个）`;
+  more.textContent = t('numbers.more', { n: intFmt(list.length - shown.length) });
 }
 
 function renderDuplicates(): void {
@@ -307,12 +307,12 @@ function renderDuplicates(): void {
   const total = state.extract!.numbers.length;
   $('dup-table').innerHTML =
     dups.length === 0
-      ? '<tbody><tr><td class="muted">没有重复出现的数值。</td></tr></tbody>'
-      : `<thead><tr><th>数值</th><th>出现次数</th><th>占比</th><th>所在页码</th></tr></thead>
+      ? `<tbody><tr><td class="muted">${t('dups.none')}</td></tr></tbody>`
+      : `<thead><tr><th>${t('th.value')}</th><th>${t('th.times')}</th><th>${t('th.share')}</th><th>${t('th.pages')}</th></tr></thead>
         <tbody>${dups
           .map(
             (d) => `<tr><td class="num">${escapeHtml(d.raw)}</td><td>${d.count}</td><td>${pct(d.count / total)}</td>
-              <td>${d.pages.slice(0, 12).join('、')}${d.pages.length > 12 ? '…' : ''}</td></tr>`,
+              <td>${joinList(d.pages.slice(0, 12))}${d.pages.length > 12 ? '…' : ''}</td></tr>`,
           )
           .join('')}</tbody>`;
 }
@@ -322,9 +322,9 @@ function renderExcluded(): void {
   const entries = (Object.keys(ex) as ExcludeReason[]).filter((k) => ex[k] > 0);
   $('excluded').innerHTML =
     entries.length === 0
-      ? '<p class="muted">没有排除任何数字。</p>'
+      ? `<p class="muted">${t('excluded.none')}</p>`
       : `<div class="chips">${entries
-          .map((k) => `<span class="chip">${EXCLUDE_LABELS[k]} <b>${intFmt(ex[k])}</b></span>`)
+          .map((k) => `<span class="chip">${excludeLabel(k)} <b>${intFmt(ex[k])}</b></span>`)
           .join('')}</div>`;
 }
 
@@ -348,24 +348,24 @@ function renderShare(): void {
   const spikes = topSpikes(results);
   renderSharePanel($('share-panel'), {
     url,
-    title: `${title || '财报'}的本福特定律检测结果`,
+    title: t('share.resultTitle', { t: title || t('share.resultTitleDefault') }),
     text: shareText(title, results, url),
-    fileName: `${title || 'benford'}-本福特检测.png`,
+    fileName: t('share.fileName', { t: title || 'benford' }),
     card: () =>
       renderShareCard({
-        eyebrow: '本福特定律检测报告',
-        title: title || '财报数字检测结果',
-        pill: { text: RISK_LABELS[v.level], color: PILL_COLORS[v.level] },
+        eyebrow: t('card.eyebrow'),
+        title: title || t('card.titleDefault'),
+        pill: { text: riskLabel(v.level), color: PILL_COLORS[v.level] },
         headline:
-          v.level === 'high' && spikes.length ? `${v.title}；${spikes.join('、')} 开头的金额异常偏多` : v.title,
+          v.level === 'high' && spikes.length ? t('card.spikes', { title: v.title, list: joinList(spikes) }) : v.title,
         first: results.first,
         stats: [
-          { label: '参与检验的数字', value: intFmt(results.first.n) },
-          { label: '首位数字 MAD', value: results.first.mad.toFixed(4) },
-          { label: '前两位 MAD', value: results.firstTwo.mad.toFixed(4) },
+          { label: t('tile.numbers'), value: intFmt(results.first.n) },
+          { label: t('tile.firstMad'), value: results.first.mad.toFixed(4) },
+          { label: t('tile.firstTwoMad'), value: results.firstTwo.mad.toFixed(4) },
         ],
         qrUrl: siteUrl(),
-        qrCaption: '扫码检测你自己的财报',
+        qrCaption: t('card.qr'),
         siteLabel: siteLabel(),
       }),
   });
@@ -377,13 +377,13 @@ function loadSharedFromHash(): boolean {
   if (!shared) return false;
   state.shared = true;
   state.shareTitle = shared.title;
-  state.source = { name: shared.title || '他人分享的检测结果', pages: [], likelyScanned: false };
+  state.source = { name: shared.title || t('shared.name'), pages: [], likelyScanned: false };
   state.extract = null;
   state.results = shared.results;
   state.selectedDigit = null;
   setLocalOnly(false);
   $('results').hidden = false;
-  document.title = `${shared.title ? `《${shared.title}》` : ''}本福特定律检测结果 - 本福特定律检查器`;
+  document.title = t('shared.docTitle', { t: shared.title ? `${t('share.subject', { t: shared.title })} ` : '' });
   renderAll();
   $('results').scrollIntoView({ block: 'start' });
   return true;
@@ -409,7 +409,7 @@ function countChallengeNumbers(): number {
 function updateChallengeCount(): void {
   const n = countChallengeNumbers();
   const left = CHALLENGE_MIN - n;
-  $('challenge-count').textContent = left > 0 ? `已输入 ${n} 个数字，还差 ${left} 个` : `已输入 ${n} 个数字 ✓`;
+  $('challenge-count').textContent = left > 0 ? t('ch.count', { n, left }) : t('ch.countOk', { n });
 }
 
 function runChallenge(): void {
@@ -417,54 +417,52 @@ function runChallenge(): void {
   const box = $('challenge-result');
   if (r.tooFew) {
     box.hidden = false;
-    box.innerHTML = `<p class="error">至少需要 ${CHALLENGE_MIN} 个数字，目前只识别到 ${r.n} 个。</p>`;
+    box.innerHTML = `<p class="error">${t('ch.tooFew', { min: CHALLENGE_MIN, n: r.n })}</p>`;
     return;
   }
   const prob = displayProbability(r.realProbability);
   const ones = pct(r.onesShare, 1);
-  const fav = r.favoriteDigit
-    ? `以 ${r.favoriteDigit} 开头的数字明显偏多，这是编数字时常见的“偏爱”。`
-    : '';
+  const fav = r.favoriteDigit ? t('ch.fav', { d: r.favoriteDigit }) : '';
   box.hidden = false;
   box.innerHTML = `
     <div class="challenge-verdict ${r.caught ? 'caught' : 'passed'}">
-      <span class="status-pill ${r.caught ? 'status-high' : 'status-low'}">${r.caught ? '🔍 被识破了' : '🎉 骗过了'}</span>
-      <div class="challenge-prob"><span class="prob-value">${prob}%</span><span class="muted">像真实数据的概率</span></div>
+      <span class="status-pill ${r.caught ? 'status-high' : 'status-low'}">${t(r.caught ? 'ch.caught' : 'ch.passed')}</span>
+      <div class="challenge-prob"><span class="prob-value">${prob}%</span><span class="muted">${t('ch.probLabel')}</span></div>
     </div>
-    <p>你的 ${r.n} 个数字中，以 1 开头的占 <b>${ones}</b>，而真实的财务数据约为 <b>30.1%</b>。${fav}
-    ${r.caught ? '人凭感觉编数字时，往往让各个数字出现得过于均匀。' : '不错！不过样本少时也可能是运气，试试再多编一些？'}</p>
+    <p>${t('ch.summary', { n: r.n, ones })} ${fav}
+    ${t(r.caught ? 'ch.caughtTip' : 'ch.passedTip')}</p>
     <div class="legend">
-      <span><span class="swatch swatch-bar"></span>你编的数字</span>
-      <span><span class="swatch swatch-line"></span>本福特期望分布</span>
+      <span><span class="swatch swatch-bar"></span>${t('ch.legendYours')}</span>
+      <span><span class="swatch swatch-line"></span>${t('ch.legendExpected')}</span>
     </div>
     <div class="chart" id="challenge-chart"></div>
-    <p class="muted small">判定方法：比较你的首位数字分布更像本福特分布还是均匀分布（似然比）。仅为趣味演示。</p>
-    <h3 class="share-heading">晒一晒，看朋友能不能骗过它</h3>
+    <p class="muted small">${t('ch.method')}</p>
+    <h3 class="share-heading">${t('ch.shareHeading')}</h3>
     <div id="challenge-share"></div>`;
   renderChart($('challenge-chart'), r.first, { selected: null, selectable: false, onSelect: () => {} });
 
   const url = `${siteUrl()}#challenge`;
   renderSharePanel($('challenge-share'), {
     url,
-    title: '你能骗过本福特定律吗？',
+    title: t('ch.shareTitle'),
     text: challengeShareText({ n: r.n, caught: r.caught }, url),
-    fileName: 'benford-挑战结果.png',
+    fileName: t('ch.fileName'),
     card: () =>
       renderShareCard({
-        eyebrow: '本福特定律挑战',
-        title: `我凭感觉编了 ${r.n} 个“财报数字”`,
+        eyebrow: t('ch.eyebrow'),
+        title: t('ch.cardTitle', { n: r.n }),
         pill: r.caught
-          ? { text: '被本福特定律识破了', color: STATUS_COLORS.critical }
-          : { text: '骗过了本福特定律', color: STATUS_COLORS.good },
-        headline: `以 1 开头的数字占 ${ones}，真实财务数据约为 30.1%`,
+          ? { text: t('ch.pillCaught'), color: STATUS_COLORS.critical }
+          : { text: t('ch.pillPassed'), color: STATUS_COLORS.good },
+        headline: t('ch.headline', { ones }),
         first: r.first,
         stats: [
-          { label: '编造的数字', value: String(r.n) },
-          { label: '像真实数据的概率', value: `${prob}%` },
-          { label: '1 开头占比', value: ones },
+          { label: t('ch.statN'), value: String(r.n) },
+          { label: t('ch.probLabel'), value: `${prob}%` },
+          { label: t('ch.statOnes'), value: ones },
         ],
         qrUrl: url,
-        qrCaption: '扫码挑战：你能骗过它吗？',
+        qrCaption: t('ch.qr'),
         siteLabel: siteLabel(),
       }),
   });
@@ -475,7 +473,7 @@ function runChallenge(): void {
 
 function loadSource(source: Source): void {
   state.source = source;
-  state.shareTitle = source.name.startsWith('示例') ? source.name : source.name.replace(/\.[^.]+$/, '');
+  state.shareTitle = source.isSample ? source.name : source.name.replace(/\.[^.]+$/, '');
   showError(null);
   analyze();
   $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -483,7 +481,7 @@ function loadSource(source: Source): void {
 
 async function handleFile(file: File): Promise<void> {
   if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
-    showError('请选择 PDF 文件。');
+    showError(t('err.notPdf'));
     return;
   }
   const progress = $('progress');
@@ -491,7 +489,7 @@ async function handleFile(file: File): Promise<void> {
   const text = $('progress-text');
   progress.hidden = false;
   fill.style.width = '0%';
-  text.textContent = '正在读取文件…';
+  text.textContent = t('progress.reading');
   showError(null);
   try {
     // 按需加载 PDF.js，减小首屏体积
@@ -499,7 +497,7 @@ async function handleFile(file: File): Promise<void> {
     const data = await file.arrayBuffer();
     const res = await extractPdfText(data, (done, total) => {
       fill.style.width = `${(done / total) * 100}%`;
-      text.textContent = `正在解析第 ${done} / ${total} 页…`;
+      text.textContent = t('progress.page', { done, total });
     });
     progress.hidden = true;
     loadSource({ name: file.name, pages: res.pages, likelyScanned: res.likelyScanned });
@@ -507,7 +505,7 @@ async function handleFile(file: File): Promise<void> {
     progress.hidden = true;
     const msg = err instanceof Error ? err.message : String(err);
     showError(
-      /password/i.test(msg) ? '该 PDF 有密码保护，暂不支持。' : `无法解析该 PDF：${msg}`,
+      /password/i.test(msg) ? t('err.password') : t('err.parse', { msg }),
     );
   }
 }
@@ -568,17 +566,17 @@ dropzone.addEventListener('drop', (e) => {
 $('text-analyze').addEventListener('click', () => {
   const text = $<HTMLTextAreaElement>('text-input').value;
   if (!text.trim()) {
-    showError('请先粘贴文本。');
+    showError(t('err.emptyText'));
     return;
   }
-  loadSource({ name: '粘贴的文本', pages: [{ page: 1, text }], likelyScanned: false });
+  loadSource({ name: t('src.pasted'), pages: [{ page: 1, text }], likelyScanned: false });
 });
 
 $('demo-natural').addEventListener('click', () =>
-  loadSource({ name: '示例：自然数据', pages: generateDemo('natural'), likelyScanned: false }),
+  loadSource({ name: t('src.demoNatural'), pages: generateDemo('natural'), likelyScanned: false, isSample: true }),
 );
 $('demo-fabricated').addEventListener('click', () =>
-  loadSource({ name: '示例：编造数据', pages: generateDemo('fabricated'), likelyScanned: false }),
+  loadSource({ name: t('src.demoFabricated'), pages: generateDemo('fabricated'), likelyScanned: false, isSample: true }),
 );
 
 document
@@ -598,8 +596,8 @@ $('show-more').addEventListener('click', () => {
 
 $('export-numbers').addEventListener('click', () => {
   if (!state.extract) return;
-  downloadCsv(`${baseName()}-数字.csv`, [
-    ['页码', '原文', '数值', '首位', '第二位', '前两位', '上下文'],
+  downloadCsv(t('csv.numbersFile', { t: baseName() }), [
+    t('csv.numbersHead').split('|'),
     ...state.extract.numbers.map((n) => [
       n.page,
       n.raw,
@@ -614,11 +612,11 @@ $('export-numbers').addEventListener('click', () => {
 
 $('export-digits').addEventListener('click', () => {
   if (!state.results) return;
-  const rows: (string | number)[][] = [['检验', '数字', '个数', '实际比例', '期望比例', 'Z 值', '显著性']];
+  const rows: (string | number)[][] = [t('csv.digitsHead').split('|')];
   for (const kind of ['first', 'second', 'firstTwo'] as TestKind[]) {
     for (const r of state.results[kind].rows) {
       rows.push([
-        TEST_LABELS[kind],
+        testLabel(kind),
         r.digit,
         r.count,
         r.actual.toFixed(6),
@@ -629,12 +627,20 @@ $('export-digits').addEventListener('click', () => {
     }
   }
   rows.push([]);
-  rows.push(['检验', '样本量', 'MAD', '符合度', '卡方', 'p 值', 'K-S D']);
+  rows.push(t('csv.summaryHead').split('|'));
   for (const kind of ['first', 'second', 'firstTwo'] as TestKind[]) {
     const r = state.results[kind];
-    rows.push([TEST_LABELS[kind], r.n, r.mad.toFixed(5), CONFORMITY_LABELS[r.conformity], r.chiSquare.toFixed(3), r.pValue.toExponential(3), r.ks.toFixed(5)]);
+    rows.push([
+      testLabel(kind),
+      r.n,
+      r.mad.toFixed(5),
+      conformityLabel(r.conformity),
+      r.chiSquare.toFixed(3),
+      r.pValue.toExponential(3),
+      r.ks.toFixed(5),
+    ]);
   }
-  downloadCsv(`${baseName()}-本福特检验.csv`, rows);
+  downloadCsv(t('csv.digitsFile', { t: baseName() }), rows);
 });
 
 $('share-title').addEventListener('input', (e) => {
@@ -646,6 +652,29 @@ $('shared-exit').addEventListener('click', exitShared);
 
 $('challenge-input').addEventListener('input', updateChallengeCount);
 $('challenge-go').addEventListener('click', runChallenge);
+
+// ---------------------------------------------------------------------------
+// 中英文切换：两个语言版本是独立页面（利于搜索引擎收录），切换时保留 # 片段
+// （分享链接、#challenge 等），并记住用户的选择
+
+const LANG_KEY = 'benford-lang';
+
+document.querySelectorAll<HTMLAnchorElement>('.lang-switch a[data-lang]').forEach((a) => {
+  a.addEventListener('click', (e) => {
+    const target = a.dataset.lang as Lang;
+    try {
+      localStorage.setItem(LANG_KEY, target);
+    } catch {
+      /* 隐私模式下可能无法写入，忽略 */
+    }
+    if (target === getLang()) {
+      e.preventDefault();
+      return;
+    }
+    e.preventDefault();
+    location.href = new URL(a.getAttribute('href')!, location.href).pathname + location.hash;
+  });
+});
 
 window.addEventListener('hashchange', () => loadSharedFromHash());
 loadSharedFromHash();

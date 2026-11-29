@@ -45,7 +45,26 @@ export function extractHowToSteps(html: string): string[] {
   return [...list[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => stripTags(m[1]));
 }
 
+export type PageLang = 'zh' | 'en';
+
+/** 每个语言版本页面的路径（相对站点根目录） */
+export const PAGES: Record<PageLang, { path: string; file: string; inLanguage: string }> = {
+  zh: { path: '', file: 'index.html', inLanguage: 'zh-CN' },
+  en: { path: 'en/', file: 'en/index.html', inLanguage: 'en' },
+};
+
+export function pageLang(html: string): PageLang {
+  return /<html[^>]*\blang="en/i.test(html) ? 'en' : 'zh';
+}
+
+const HOWTO_TEXT: Record<PageLang, { name: string; tool: string }> = {
+  zh: { name: '如何用本福特定律检测 PDF 财报中的数字', tool: '本福特定律检查器（浏览器即可，无需安装）' },
+  en: { name: "How to check a PDF financial report with Benford's Law", tool: "Benford's Law Checker (runs in the browser, no install)" },
+};
+
 export function buildJsonLd(html: string, siteUrl: string): object {
+  const lang = pageLang(html);
+  const pageUrl = `${siteUrl}${PAGES[lang].path}`;
   const faq = extractFaq(html);
   const steps = extractHowToSteps(html);
   return {
@@ -53,8 +72,8 @@ export function buildJsonLd(html: string, siteUrl: string): object {
     '@graph': [
       {
         '@type': 'FAQPage',
-        '@id': `${siteUrl}#faq`,
-        inLanguage: 'zh-CN',
+        '@id': `${pageUrl}#faq`,
+        inLanguage: PAGES[lang].inLanguage,
         mainEntity: faq.map((q) => ({
           '@type': 'Question',
           name: q.question,
@@ -63,18 +82,19 @@ export function buildJsonLd(html: string, siteUrl: string): object {
       },
       {
         '@type': 'HowTo',
-        '@id': `${siteUrl}#how-to`,
-        name: '如何用本福特定律检测 PDF 财报中的数字',
-        inLanguage: 'zh-CN',
-        tool: { '@type': 'HowToTool', name: '本福特定律检查器（浏览器即可，无需安装）' },
+        '@id': `${pageUrl}#how-to`,
+        name: HOWTO_TEXT[lang].name,
+        inLanguage: PAGES[lang].inLanguage,
+        tool: { '@type': 'HowToTool', name: HOWTO_TEXT[lang].tool },
         step: steps.map((text, i) => {
-          const [name, ...rest] = text.split('：');
+          // 步骤以“标题：说明”或 “Title: text” 开头
+          const m = text.match(/^(.+?)(?:：|: )(.+)$/);
           return {
             '@type': 'HowToStep',
             position: i + 1,
-            name,
-            text: rest.join('：') || text,
-            url: `${siteUrl}#how-to`,
+            name: m ? m[1] : text,
+            text: m ? m[2] : text,
+            url: `${pageUrl}#how-to`,
           };
         }),
       },
@@ -104,35 +124,62 @@ export function robotsTxt(siteUrl: string): string {
 }
 
 export function sitemapXml(siteUrl: string, buildDate: string): string {
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${siteUrl}</loc>
+  // 每个语言版本互相声明 hreflang，便于搜索引擎按用户语言展示
+  const alternates = (Object.keys(PAGES) as PageLang[])
+    .map((l) => `    <xhtml:link rel="alternate" hreflang="${PAGES[l].inLanguage}" href="${siteUrl}${PAGES[l].path}" />`)
+    .concat(`    <xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}" />`)
+    .join('\n');
+  const urls = (Object.keys(PAGES) as PageLang[])
+    .map(
+      (l) => `  <url>
+    <loc>${siteUrl}${PAGES[l].path}</loc>
     <lastmod>${buildDate}</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>1.0</priority>
-  </url>
+    <priority>${l === 'zh' ? '1.0' : '0.9'}</priority>
+${alternates}
+  </url>`,
+    )
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${urls}
 </urlset>
 `;
 }
 
-export function llmsTxt(template: string, html: string, opts: SeoOptions): string {
-  const faq = extractFaq(html)
+function faqMarkdown(html: string): string {
+  return extractFaq(html)
     .map((q) => `### ${q.question}\n\n${q.answer}`)
     .join('\n\n');
-  return `${applyPlaceholders(template, opts).trimEnd()}\n\n## 常见问题\n\n${faq}\n`;
+}
+
+export function llmsTxt(template: string, pages: Record<PageLang, string>, opts: SeoOptions): string {
+  return `${applyPlaceholders(template, opts).trimEnd()}
+
+## 常见问题
+
+${faqMarkdown(pages.zh)}
+
+## FAQ (English)
+
+${faqMarkdown(pages.en)}
+`;
 }
 
 export function seoPlugin(opts: SeoOptions): Plugin {
   const root = process.cwd();
-  let finalHtml = '';
+  const finalHtml: Partial<Record<PageLang, string>> = {};
   const readTemplate = () => readFileSync(join(root, 'seo', 'llms.txt'), 'utf8');
-  const sourceHtml = () => readFileSync(join(root, 'index.html'), 'utf8');
+  const sourceHtml = (lang: PageLang) => readFileSync(join(root, PAGES[lang].file), 'utf8');
 
-  const files = (html: string): Record<string, string> => ({
+  const files = (pages: Record<PageLang, string>): Record<string, string> => ({
     'robots.txt': robotsTxt(opts.siteUrl),
     'sitemap.xml': sitemapXml(opts.siteUrl, opts.buildDate),
-    'llms.txt': llmsTxt(readTemplate(), html, opts),
+    'llms.txt': llmsTxt(readTemplate(), pages, opts),
+  });
+  const currentPages = (): Record<PageLang, string> => ({
+    zh: finalHtml.zh ?? sourceHtml('zh'),
+    en: finalHtml.en ?? sourceHtml('en'),
   });
 
   return {
@@ -141,15 +188,16 @@ export function seoPlugin(opts: SeoOptions): Plugin {
       order: 'pre',
       handler(html) {
         const jsonLd = JSON.stringify(buildJsonLd(html, opts.siteUrl), null, 2);
-        finalHtml = applyPlaceholders(html, opts).replace(
+        const out = applyPlaceholders(html, opts).replace(
           '</head>',
           `  <script type="application/ld+json">\n${jsonLd}\n    </script>\n  </head>`,
         );
-        return finalHtml;
+        finalHtml[pageLang(html)] = out;
+        return out;
       },
     },
     generateBundle() {
-      for (const [fileName, source] of Object.entries(files(finalHtml || sourceHtml()))) {
+      for (const [fileName, source] of Object.entries(files(currentPages()))) {
         this.emitFile({ type: 'asset', fileName, source });
       }
     },
@@ -157,8 +205,8 @@ export function seoPlugin(opts: SeoOptions): Plugin {
       // 开发模式下也能访问这些文件
       server.middlewares.use((req, res, next) => {
         const name = req.url?.split('?')[0].replace(/^.*\//, '') ?? '';
-        const all = files(sourceHtml());
-        if (!(name in all)) return next();
+        if (!['robots.txt', 'sitemap.xml', 'llms.txt'].includes(name)) return next();
+        const all = files({ zh: sourceHtml('zh'), en: sourceHtml('en') });
         const type = name.endsWith('.xml') ? 'application/xml' : 'text/plain';
         res.setHeader('Content-Type', `${type}; charset=utf-8`);
         res.end(all[name]);

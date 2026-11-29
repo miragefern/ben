@@ -6,13 +6,14 @@
  * 本模块是纯函数，不依赖浏览器环境，便于测试。
  */
 
+import { t, fmtInt, joinList } from './i18n';
+
 export type TestKind = 'first' | 'second' | 'firstTwo';
 
-export const TEST_LABELS: Record<TestKind, string> = {
-  first: '首位数字',
-  second: '第二位数字',
-  firstTwo: '前两位数字',
-};
+/** 检验名称（随界面语言变化） */
+export function testLabel(kind: TestKind): string {
+  return t(`test.${kind}`);
+}
 
 /** 各检验的数字取值范围 */
 export function digitRange(kind: TestKind): number[] {
@@ -57,12 +58,9 @@ export function digitFor(kind: TestKind, sig: string): number | null {
 
 export type Conformity = 'close' | 'acceptable' | 'marginal' | 'nonconformity';
 
-export const CONFORMITY_LABELS: Record<Conformity, string> = {
-  close: '高度符合',
-  acceptable: '可接受的符合',
-  marginal: '勉强符合',
-  nonconformity: '不符合',
-};
+export function conformityLabel(c: Conformity): string {
+  return t(`conf.${c}`);
+}
 
 /** Nigrini (2012) 的 MAD 阈值：[高度符合上限, 可接受上限, 勉强符合上限] */
 export const MAD_THRESHOLDS: Record<TestKind, [number, number, number]> = {
@@ -290,10 +288,10 @@ export function overallVerdict(results: Record<TestKind, TestResult>): Verdict {
   if (first.n < MIN_SAMPLE) {
     return {
       level: 'insufficient',
-      title: '样本量不足，无法得出可靠结论',
+      title: t('verdict.insufficient.title'),
       points: [
-        `仅提取到 ${first.n} 个有效数字，本福特检验通常至少需要 ${MIN_SAMPLE} 个以上，最好超过 ${GOOD_SAMPLE} 个。`,
-        '可以尝试放宽筛选条件（例如降低最小数值），或选择数据更多的页面范围。',
+        t('verdict.insufficient.p1', { n: first.n, min: MIN_SAMPLE, good: GOOD_SAMPLE }),
+        t('verdict.insufficient.p2'),
       ],
     };
   }
@@ -313,11 +311,16 @@ export function overallVerdict(results: Record<TestKind, TestResult>): Verdict {
 
   for (const r of [first, second, firstTwo]) {
     if (r.n === 0) continue;
-    let line = `${TEST_LABELS[r.kind]}检验：MAD = ${r.mad.toFixed(4)}，${CONFORMITY_LABELS[r.conformity]}（n = ${r.n}）`;
+    let line = t('verdict.testLine', {
+      test: testLabel(r.kind),
+      mad: r.mad.toFixed(4),
+      conf: conformityLabel(r.conformity),
+      n: fmtInt(r.n),
+    });
     if ((r.conformity === 'marginal' || r.conformity === 'nonconformity') && !r.significantDeviation) {
-      line += `；但卡方检验在 1% 水平上不显著（p = ${r.pValue.toFixed(2)}），且当前样本量下随机波动本身约产生 MAD ≈ ${r.expectedMad.toFixed(4)}，该偏离可能只是抽样误差`;
+      line += t('verdict.noise', { p: r.pValue.toFixed(2), exp: r.expectedMad.toFixed(4) });
     }
-    points.push(line + '。');
+    points.push(line + t('verdict.end'));
   }
 
   const spikes = firstTwo.rows
@@ -325,23 +328,23 @@ export function overallVerdict(results: Record<TestKind, TestResult>): Verdict {
     .sort((a, b) => b.z - a.z)
     .slice(0, 5);
   if (spikes.length > 0) {
-    points.push(
-      `前两位数字中出现显著偏多的组合：${spikes
-        .map((s) => `${s.digit}（${(s.actual * 100).toFixed(2)}% vs 期望 ${(s.expected * 100).toFixed(2)}%）`)
-        .join('、')}，建议重点核查以这些数字开头的金额。`,
+    const list = joinList(
+      spikes.map((s) =>
+        t('verdict.spikeItem', {
+          d: s.digit,
+          a: `${(s.actual * 100).toFixed(2)}%`,
+          e: `${(s.expected * 100).toFixed(2)}%`,
+        }),
+      ),
     );
+    points.push(t('verdict.spikes', { list }));
   }
 
   if (first.n < GOOD_SAMPLE) {
-    points.push(`样本量为 ${first.n}，低于 ${GOOD_SAMPLE}，结论仅供参考。`);
+    points.push(t('verdict.smallSample', { n: fmtInt(first.n), good: GOOD_SAMPLE }));
   }
 
-  const title =
-    level === 'high'
-      ? '数字分布明显偏离本福特定律，值得进一步核查'
-      : level === 'medium'
-        ? '数字分布与本福特定律存在一定偏离'
-        : '数字分布基本符合本福特定律';
+  const title = t(level === 'high' ? 'verdict.high' : level === 'medium' ? 'verdict.medium' : 'verdict.low');
 
   return { level, title, points };
 }

@@ -651,6 +651,44 @@ textarea {
 /* ------------------------------------------------------------------ */
 /* 导航、说明文章、页脚 */
 
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.brand {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+/* 中英文切换：分段式开关 */
+.lang-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.lang-switch a {
+  min-width: 44px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--text-2);
+}
+.lang-switch a:hover {
+  color: var(--text);
+}
+.lang-switch a[aria-current='page'] {
+  background: #1b64be;
+  color: #fff;
+}
+
 a {
   color: var(--link);
 }

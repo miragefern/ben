@@ -9,7 +9,11 @@ import type { PageText } from './extract';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-const ASSET_BASE = `${import.meta.env.BASE_URL}pdfjs/`;
+// CMap 与标准字体放在站点根目录的 pdfjs/ 下。按脚本自身的位置解析（构建后脚本在 assets/，
+// 开发时在 src/），这样中文页 / 和英文页 /en/ 都能找到同一份文件。
+// （先存到变量里，避免 Vite 把 new URL(..., import.meta.url) 当作静态资源处理）
+const scriptUrl = import.meta.url;
+const ASSET_BASE = new URL('../pdfjs/', scriptUrl).href;
 
 export interface PdfTextResult {
   pages: PageText[];

@@ -5,7 +5,8 @@
 
 import { encode } from 'uqr';
 import { expectedProportion, type TestResult } from './benford';
-import { DISCLAIMER } from './share';
+import { disclaimer } from './share';
+import { t } from './i18n';
 
 const W = 1080;
 const H = 1350;
@@ -51,19 +52,21 @@ function font(size: number, weight = 400): string {
   return `${weight} ${size}px ${FONT}`;
 }
 
-/** 按字符换行（适用于中文），最多 maxLines 行，超出加省略号 */
+/** 换行：中文按字、英文按词，最多 maxLines 行，超出加省略号 */
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, maxLines: number): string[] {
+  const tokens = text.match(/[\u2e80-\u9fff\uff00-\uffef\u3000-\u303f]|[^\s\u2e80-\u9fff\uff00-\uffef\u3000-\u303f]+\s*|\s+/g) ?? [];
   const lines: string[] = [];
   let line = '';
-  for (const ch of [...text]) {
-    if (ctx.measureText(line + ch).width > maxWidth && line) {
-      lines.push(line);
-      line = ch;
+  for (const tok of tokens) {
+    if (ctx.measureText((line + tok).trimEnd()).width > maxWidth && line) {
+      lines.push(line.trimEnd());
+      line = tok.trimStart();
       if (lines.length === maxLines) break;
     } else {
-      line += ch;
+      line += tok;
     }
   }
+  line = line.trimEnd();
   if (lines.length < maxLines && line) lines.push(line);
   else if (lines.length === maxLines && line) {
     let last = lines[maxLines - 1];
@@ -103,8 +106,8 @@ function drawChart(ctx: CanvasRenderingContext2D, result: TestResult, x: number,
   roundRect(ctx, lx, ly - 10, 16, 20, 3);
   ctx.fill();
   ctx.fillStyle = C.text2;
-  ctx.fillText('实际分布', lx + 26, ly);
-  lx += 26 + ctx.measureText('实际分布').width + 36;
+  ctx.fillText(t('card.legendActual'), lx + 26, ly);
+  lx += 26 + ctx.measureText(t('card.legendActual')).width + 36;
   ctx.strokeStyle = C.expected;
   ctx.lineWidth = 4;
   ctx.beginPath();
@@ -112,7 +115,7 @@ function drawChart(ctx: CanvasRenderingContext2D, result: TestResult, x: number,
   ctx.lineTo(lx + 32, ly);
   ctx.stroke();
   ctx.fillStyle = C.text2;
-  ctx.fillText('本福特定律期望', lx + 44, ly);
+  ctx.fillText(t('card.legendExpected'), lx + 44, ly);
 
   // 网格与刻度
   ctx.font = font(22);
@@ -291,13 +294,13 @@ export function renderShareCard(content: CardContent): HTMLCanvasElement {
   ctx.font = font(26);
   ctx.fillText(content.siteLabel, pad, fy + 92);
   ctx.font = font(22);
-  ctx.fillText(`* ${DISCLAIMER}`, pad, fy + 140);
+  ctx.fillText(`* ${disclaimer()}`, pad, fy + 140);
 
   return canvas;
 }
 
 export function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('无法生成图片'))), 'image/png'),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(t('share.imageError')))), 'image/png'),
   );
 }

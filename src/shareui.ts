@@ -5,6 +5,7 @@
 import { renderSVG } from 'uqr';
 import { canvasToBlob } from './card';
 import { socialLinks } from './share';
+import { t } from './i18n';
 
 export interface SharePayload {
   url: string;
@@ -55,7 +56,7 @@ export function renderSharePanel(el: HTMLElement, payload: SharePayload): void {
 
   const preview = document.createElement('img');
   preview.className = 'share-preview';
-  preview.alt = '分享图预览';
+  preview.alt = t('share.previewAlt');
   preview.src = canvas.toDataURL('image/png');
   layout.appendChild(preview);
 
@@ -82,7 +83,7 @@ export function renderSharePanel(el: HTMLElement, payload: SharePayload): void {
   // 手机上的系统分享面板可以直接把图片发到微信、小红书等
   const file = () => canvasToBlob(canvas).then((b) => new File([b], payload.fileName, { type: 'image/png' }));
   if (typeof navigator.share === 'function') {
-    const sys = button('📤 分享', 'btn small primary');
+    const sys = button(t('share.btn.system'), 'btn small primary');
     sys.addEventListener('click', async () => {
       try {
         const f = await file();
@@ -90,13 +91,13 @@ export function renderSharePanel(el: HTMLElement, payload: SharePayload): void {
         if (navigator.canShare?.(data)) await navigator.share(data);
         else await navigator.share({ title: payload.title, text: payload.text, url: payload.url });
       } catch (err) {
-        if ((err as Error).name !== 'AbortError') flash(sys, '分享失败');
+        if ((err as Error).name !== 'AbortError') flash(sys, t('share.failed'));
       }
     });
     actions.appendChild(sys);
   }
 
-  const download = button('⬇️ 下载分享图');
+  const download = button(t('share.btn.download'));
   download.addEventListener('click', async () => {
     const url = URL.createObjectURL(await canvasToBlob(canvas));
     const a = document.createElement('a');
@@ -107,15 +108,19 @@ export function renderSharePanel(el: HTMLElement, payload: SharePayload): void {
   });
   actions.appendChild(download);
 
-  const copyLink = button('🔗 复制链接');
-  copyLink.addEventListener('click', async () => flash(copyLink, (await copyText(payload.url)) ? '已复制 ✓' : '复制失败'));
+  const copyLink = button(t('share.btn.copyLink'));
+  copyLink.addEventListener('click', async () =>
+    flash(copyLink, t((await copyText(payload.url)) ? 'share.copied' : 'share.copyFailed')),
+  );
   actions.appendChild(copyLink);
 
-  const copyAll = button('📋 复制文案');
-  copyAll.addEventListener('click', async () => flash(copyAll, (await copyText(payload.text)) ? '已复制 ✓' : '复制失败'));
+  const copyAll = button(t('share.btn.copyText'));
+  copyAll.addEventListener('click', async () =>
+    flash(copyAll, t((await copyText(payload.text)) ? 'share.copied' : 'share.copyFailed')),
+  );
   actions.appendChild(copyAll);
 
-  const wechat = button('💬 微信');
+  const wechat = button(t('share.btn.wechat'));
   wechat.setAttribute('aria-expanded', 'false');
   actions.appendChild(wechat);
   side.appendChild(actions);
@@ -124,7 +129,7 @@ export function renderSharePanel(el: HTMLElement, payload: SharePayload): void {
   qrBox.className = 'wechat-qr';
   qrBox.hidden = true;
   qrBox.innerHTML = `${renderSVG(payload.url, { ecc: 'L', border: 2, pixelSize: 4 })}
-    <p class="small muted">微信“扫一扫”打开后，点右上角分享给朋友或朋友圈；<br />也可以下载分享图直接发送。</p>`;
+    <p class="small muted">${t('share.wechatHint')}</p>`;
   wechat.addEventListener('click', () => {
     qrBox.hidden = !qrBox.hidden;
     wechat.setAttribute('aria-expanded', String(!qrBox.hidden));

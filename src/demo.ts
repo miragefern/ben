@@ -4,8 +4,17 @@
  */
 
 import type { PageText } from './extract';
+import { getLang } from './i18n';
 
-const ITEMS = [
+const ITEMS_EN = [
+  'Cash and cash equivalents', 'Accounts receivable', 'Prepayments', 'Other receivables', 'Inventories',
+  'Property, plant and equipment', 'Construction in progress', 'Intangible assets', 'Short-term borrowings',
+  'Accounts payable', 'Contract liabilities', 'Employee benefits payable', 'Taxes payable', 'Revenue',
+  'Cost of sales', 'Selling expenses', 'Administrative expenses', 'R&D expenses', 'Finance costs',
+  'Investment income', 'Other income', 'Income tax expense',
+];
+
+const ITEMS_ZH = [
   '货币资金', '应收账款', '预付款项', '其他应收款', '存货', '固定资产', '在建工程', '无形资产',
   '短期借款', '应付账款', '合同负债', '应付职工薪酬', '应交税费', '营业收入', '营业成本',
   '销售费用', '管理费用', '研发费用', '财务费用', '投资收益', '营业外收入', '所得税费用',
@@ -54,15 +63,22 @@ function fabricatedAmount(r: () => number): number {
 export function generateDemo(kind: 'natural' | 'fabricated', count = 1500): PageText[] {
   const r = rng(kind === 'natural' ? 20240101 : 20240202);
   const gen = kind === 'natural' ? naturalAmount : fabricatedAmount;
+  const en = getLang() === 'en';
+  const items = en ? ITEMS_EN : ITEMS_ZH;
   const pages: PageText[] = [];
   const perPage = 60;
   let page = 1;
   let lines: string[] = [];
   for (let i = 0; i < count; i += 2) {
-    const item = ITEMS[Math.floor(r() * ITEMS.length)];
-    lines.push(`${item} 附注五、${1 + Math.floor(r() * 9)} ${fmt(gen(r))} ${fmt(gen(r))}`);
+    const item = items[Math.floor(r() * items.length)];
+    const note = 1 + Math.floor(r() * 9);
+    lines.push(`${item} ${en ? `Note ${note}` : `附注五、${note}`} ${fmt(gen(r))} ${fmt(gen(r))}`);
     if (lines.length * 2 >= perPage) {
-      pages.push({ page, text: `示例公司 2024年年度报告\n项目 附注 期末余额 上年年末余额\n${lines.join('\n')}\n第 ${page} 页` });
+      const header = en
+        ? 'Sample Co. Annual Report 2024\nItem Note December 31, 2024 December 31, 2023'
+        : '示例公司 2024年年度报告\n项目 附注 期末余额 上年年末余额';
+      const footer = en ? `Page ${page}` : `第 ${page} 页`;
+      pages.push({ page, text: `${header}\n${lines.join('\n')}\n${footer}` });
       lines = [];
       page++;
     }

@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en" prefix="og: https://ogp.me/ns#">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Benford's Law Checker: Analyze PDF Financial Statements</title>
+    <meta
+      name="description"
+      content="Free Benford's Law test for PDF financial statements: first, second and first-two digit tests with MAD and chi-square. Runs in your browser; nothing uploaded."
+    />
+    <meta name="keywords" content="Benford's Law, Benford's Law test, Benford analysis, first digit law, forensic accounting, fraud detection, financial statement analysis, audit analytics, MAD test, Nigrini" />
+    <meta name="author" content="Benford's Law Checker" />
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
+    <link rel="canonical" href="%SITE_URL%en/" />
+    <link rel="alternate" hreflang="zh-CN" href="%SITE_URL%" />
+    <link rel="alternate" hreflang="en" href="%SITE_URL%en/" />
+    <link rel="alternate" hreflang="x-default" href="%SITE_URL%" />
+    <script>
+      // Remembered language choice: jump back to the Chinese page (keeping the # share data)
+      try {
+        if (localStorage.getItem('benford-lang') === 'zh') location.replace('../' + location.hash);
+      } catch (e) {}
+    </script>
+
+    <!-- Open Graph / social sharing -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_CN" />
+    <meta property="og:site_name" content="Benford's Law Checker" />
+    <meta property="og:title" content="Benford's Law Checker: Analyze PDF Financial Statements" />
+    <meta property="og:description" content="Upload a PDF financial report, test its digits against Benford's Law and pinpoint suspicious amounts. Free, no sign-up, nothing uploaded." />
+    <meta property="og:url" content="%SITE_URL%en/" />
+    <meta property="og:image" content="%SITE_URL%og-image-en.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Benford's Law Checker: actual digit distribution compared with the Benford distribution" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Benford's Law Checker: Analyze PDF Financial Statements" />
+    <meta name="twitter:description" content="Upload a PDF financial report, test its digits against Benford's Law and pinpoint suspicious amounts." />
+    <meta name="twitter:image" content="%SITE_URL%og-image-en.png" />
+
+    <!-- Icons & PWA -->
+    <meta name="theme-color" content="#257de0" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <link rel="alternate" type="text/plain" title="LLM summary" href="../llms.txt" />
+
+    <!-- Structured data: WebApplication + Article; FAQPage and HowTo are generated from the page at build time -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "%SITE_URL%#website",
+            "url": "%SITE_URL%",
+            "name": "本福特定律检查器",
+            "alternateName": "Benford's Law Checker",
+            "inLanguage": ["zh-CN", "en"]
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "%SITE_URL%en/#app",
+            "name": "Benford's Law Checker",
+            "alternateName": ["本福特定律检查器", "Benford's Law test for PDF financial statements"],
+            "url": "%SITE_URL%en/",
+            "description": "Extracts numbers from PDF financial statements in the browser and runs first-digit, second-digit and first-two-digit Benford's Law tests, compares them with the expected distribution and pinpoints suspicious amounts.",
+            "applicationCategory": "FinanceApplication",
+            "applicationSubCategory": "Audit analytics / fraud detection",
+            "operatingSystem": "Any system with a modern web browser",
+            "browserRequirements": "Requires JavaScript",
+            "inLanguage": "en",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "image": "%SITE_URL%og-image-en.png",
+            "screenshot": "%SITE_URL%og-image-en.png",
+            "dateModified": "%BUILD_DATE%",
+            "featureList": [
+              "Local PDF parsing; files are never uploaded",
+              "First-digit test (1–9)",
+              "Second-digit test (0–9)",
+              "First-two-digits test (10–99)",
+              "Mean absolute deviation (MAD) with Nigrini's conformity ranges",
+              "Chi-square, Kolmogorov–Smirnov and per-digit Z tests",
+              "Automatic exclusion of years, dates, percentages, page and note numbers",
+              "Click a digit to list matching amounts with page and context",
+              "Duplicate value analysis and CSV export"
+            ]
+          },
+          {
+            "@type": "Article",
+            "@id": "%SITE_URL%en/#guide",
+            "headline": "What is Benford's Law and how to use it to screen financial statements",
+            "about": { "@type": "Thing", "name": "Benford's Law", "sameAs": ["https://en.wikipedia.org/wiki/Benford%27s_law", "https://zh.wikipedia.org/wiki/%E6%9C%AC%E7%A6%8F%E7%89%B9%E5%AE%9A%E5%BE%8B"] },
+            "inLanguage": "en",
+            "datePublished": "2026-11-29",
+            "dateModified": "%BUILD_DATE%",
+            "author": { "@type": "Organization", "name": "Benford's Law Checker" },
+            "publisher": { "@type": "Organization", "name": "Benford's Law Checker" },
+            "image": "%SITE_URL%og-image-en.png",
+            "mainEntityOfPage": "%SITE_URL%en/",
+            "isPartOf": { "@id": "%SITE_URL%#website" }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#guide">Skip to the Benford's Law guide</a>
+    <div class="page">
+      <header class="site-header">
+        <div class="topbar">
+          <span class="brand">Benford's Law Checker</span>
+          <nav class="lang-switch" aria-label="Language 语言">
+            <a href="../" data-lang="zh" hreflang="zh-CN" lang="zh-CN">中文</a>
+            <a href="./" data-lang="en" hreflang="en" lang="en" aria-current="page">EN</a>
+          </nav>
+        </div>
+        <h1>Benford's Law Checker: Analyze PDF Financial Statements</h1>
+        <p class="subtitle">
+          Upload a PDF (annual report, financial statements, audit workpapers). The checker extracts the amounts, runs
+          first-digit, second-digit and first-two-digits tests, and compares them with the distribution predicted by
+          Benford's Law to flag suspicious deviations.
+        </p>
+        <p class="privacy">🔒 Free, no sign-up. Everything runs in your browser; your file is never uploaded.</p>
+        <nav class="toc" aria-label="On this page">
+          <a href="#what">What is Benford's Law</a>
+          <a href="#how-to">How to use</a>
+          <a href="#methods">Tests &amp; thresholds</a>
+          <a href="#applicable">When it applies</a>
+          <a href="#history">History</a>
+          <a href="#faq">FAQ</a>
+          <a href="#challenge">🎯 Challenge</a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="card" id="input-card" aria-label="Upload and input">
+          <div class="tabs" role="tablist">
+            <button class="tab active" role="tab" data-input-tab="pdf" aria-selected="true">Upload PDF</button>
+            <button class="tab" role="tab" data-input-tab="text" aria-selected="false">Paste text</button>
+            <button class="tab" role="tab" data-input-tab="demo" aria-selected="false">Sample data</button>
+          </div>
+
+          <div data-input-panel="pdf">
+            <label class="dropzone" id="dropzone">
+              <input type="file" id="file-input" accept="application/pdf,.pdf" hidden />
+              <span class="dz-icon" aria-hidden="true">📄</span>
+              <span class="dz-main">Click to choose a PDF, or drop it here</span>
+              <span class="dz-hint">Works with PDFs that contain a text layer; scanned PDFs need OCR first</span>
+            </label>
+            <div class="progress" id="progress" hidden>
+              <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+              <span id="progress-text"></span>
+            </div>
+          </div>
+
+          <div data-input-panel="text" hidden>
+            <label for="text-input" class="visually-hidden">Paste text containing numbers</label>
+            <textarea id="text-input" rows="8" placeholder="Paste text with numbers, e.g. a statement copied from Excel or a web page…"></textarea>
+            <button class="btn primary" id="text-analyze">Analyze text</button>
+          </div>
+
+          <div data-input-panel="demo" hidden>
+            <p class="muted">Try the tool on randomly generated sample statements (not a real company):</p>
+            <div class="btn-row">
+              <button class="btn" id="demo-natural">Natural data (should follow Benford's Law)</button>
+              <button class="btn" id="demo-fabricated">Fabricated data (simulated made-up numbers)</button>
+            </div>
+          </div>
+
+          <p class="error" id="error" role="alert" hidden></p>
+          <noscript><p class="error">The checker needs JavaScript to analyze files. The Benford's Law guide below works without it.</p></noscript>
+        </section>
+
+        <section class="card" id="options-card" aria-labelledby="options-title">
+          <h2 id="options-title">Filters</h2>
+          <p class="muted small">Years, dates, page numbers, note references and percentages are not “natural” amounts and would distort the tests, so they are excluded by default. Changes re-run the analysis automatically.</p>
+          <div class="options">
+            <label class="opt">
+              <span>Minimum value</span>
+              <input type="number" id="opt-min" min="0" step="1" value="10" />
+            </label>
+            <label class="opt">
+              <span>From page</span>
+              <input type="number" id="opt-from" min="1" step="1" placeholder="All" />
+            </label>
+            <label class="opt">
+              <span>To page</span>
+              <input type="number" id="opt-to" min="1" step="1" placeholder="All" />
+            </label>
+            <label class="check"><input type="checkbox" id="opt-percent" checked /> Exclude percentages</label>
+            <label class="check"><input type="checkbox" id="opt-years" checked /> Exclude years (1900–2099)</label>
+            <label class="check"><input type="checkbox" id="opt-dates" checked /> Exclude dates and times</label>
+            <label class="check" title="Amounts in financial statements usually have thousands separators (e.g. 1,234,567.89) or decimals">
+              <input type="checkbox" id="opt-amounts" /> Only amount-formatted numbers (separators or decimals)
+            </label>
+            <label class="check" title="Count a value only once when it appears in several places (totals, comparatives)">
+              <input type="checkbox" id="opt-dedupe" /> Count identical values once
+            </label>
+          </div>
+        </section>
+
+        <section id="results" aria-label="Results" hidden>
+          <div class="card shared-banner" id="shared-banner" hidden>
+            <p>
+              👋 Someone shared this Benford's Law result with you. The link only contains digit-count statistics, not the
+              original file or any amounts.
+              <span class="muted small">Statistical screening only, not evidence of fraud.</span>
+            </p>
+            <button class="btn primary" id="shared-exit">Check my own PDF →</button>
+          </div>
+
+          <div class="card verdict" id="verdict" aria-live="polite"></div>
+
+          <div class="tiles" id="tiles"></div>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Distribution comparison</h2>
+              <div class="tabs compact" role="tablist" id="test-tabs">
+                <button class="tab active" role="tab" data-test="first" aria-selected="true">First digit</button>
+                <button class="tab" role="tab" data-test="second" aria-selected="false">Second digit</button>
+                <button class="tab" role="tab" data-test="firstTwo" aria-selected="false">First two digits</button>
+              </div>
+            </div>
+            <p class="muted small" id="test-desc"></p>
+            <div class="legend">
+              <span><span class="swatch swatch-bar"></span>Actual distribution</span>
+              <span><span class="swatch swatch-line"></span>Benford expected distribution</span>
+              <span class="muted">▲▼ significantly over/under at the 1% level</span>
+            </div>
+            <div class="chart" id="chart"></div>
+            <div class="stats" id="stats"></div>
+            <details class="table-details">
+              <summary>Show data table</summary>
+              <div class="table-wrap"><table class="data-table" id="digit-table"></table></div>
+            </details>
+          </section>
+
+          <section class="card share-card" id="share-card" aria-labelledby="share-heading">
+            <h2 id="share-heading">Share the result</h2>
+            <label class="opt share-title-row">
+              <span>Share title</span>
+              <input type="text" id="share-title" maxlength="60" placeholder="e.g. Example Corp 2024 annual report" />
+            </label>
+            <p class="muted small">
+              🔒 Share links and images contain only digit-distribution statistics, never the PDF, amounts or context. The
+              title defaults to the file name; edit or clear it before sharing.
+            </p>
+            <div id="share-panel"></div>
+          </section>
+
+          <section class="card local-only">
+            <div class="card-head">
+              <h2 id="numbers-title">Extracted numbers</h2>
+              <div class="btn-row">
+                <button class="btn small" id="clear-filter" hidden>Clear filter</button>
+                <button class="btn small" id="export-numbers">Export numbers (CSV)</button>
+                <button class="btn small" id="export-digits">Export test results (CSV)</button>
+              </div>
+            </div>
+            <p class="muted small">Click a bar in the chart above to list the numbers starting with that digit, so you can trace them back in the PDF.</p>
+            <div class="table-wrap tall"><table class="data-table" id="numbers-table"></table></div>
+            <button class="btn small" id="show-more" hidden>Show more</button>
+          </section>
+
+          <section class="card local-only">
+            <h2>Most frequent values</h2>
+            <p class="muted small">An amount that repeats unusually often may be a normal total or comparative figure, or a sign of copied or invented data.</p>
+            <div class="table-wrap"><table class="data-table" id="dup-table"></table></div>
+          </section>
+
+          <section class="card local-only">
+            <h2>Exclusions</h2>
+            <div id="excluded"></div>
+          </section>
+        </section>
+
+        <section class="card challenge" id="challenge" aria-labelledby="challenge-title">
+          <h2 id="challenge-title">🎯 Challenge: can you cook the books well enough to fool Benford's Law?</h2>
+          <p>
+            No PDF at hand? Try this: make up at least 30 numbers that look like amounts in a financial report (for example
+            3,862.50, 71,204, 455.8), separated by spaces, commas or line breaks, and see whether Benford's Law catches you.
+          </p>
+          <label for="challenge-input" class="visually-hidden">Enter your made-up numbers</label>
+          <textarea id="challenge-input" rows="5" placeholder="3,862.50  71,204  455.8  9,310  …"></textarea>
+          <div class="btn-row challenge-actions">
+            <button class="btn primary" id="challenge-go">See if it catches me</button>
+            <span id="challenge-count" class="muted small" aria-live="polite">0 numbers entered, 30 to go</span>
+          </div>
+          <p class="muted small">Rules: don't paste real data or use a random number generator; type them yourself. Everything is computed in your browser.</p>
+          <div id="challenge-result" aria-live="polite" hidden></div>
+        </section>
+
+        <article class="card guide" id="guide" aria-labelledby="guide-title">
+          <h2 id="guide-title">What is Benford's Law, and how can it flag manipulated financial statements?</h2>
+          <p class="meta muted small">Last updated: <time datetime="%BUILD_DATE%">%BUILD_DATE%</time></p>
+
+          <section id="what" aria-labelledby="what-title">
+            <h3 id="what-title">What is Benford's Law</h3>
+            <p class="lead">
+              <strong>Benford's Law (also called the first-digit law or the law of anomalous numbers)</strong> states that
+              in many naturally occurring data sets spanning several orders of magnitude, the probability that the first
+              digit is d equals <strong>P(d) = log₁₀(1 + 1/d)</strong>. So <strong>about 30.1% of numbers start with 1</strong>,
+              17.6% with 2, and <strong>only about 4.6% with 9</strong>, rather than the 11.1% each that intuition suggests.
+            </p>
+            <p>
+              Accounting amounts such as revenue, expenses, receivables, payables and asset balances are usually the result
+              of many transactions, prices multiplied by quantities, spanning several orders of magnitude, so they tend to
+              follow Benford's Law. People who invent numbers tend to make the digits look “random” and evenly spread, or
+              favor certain digits, so fabricated figures often deviate from the Benford distribution. That is why auditors
+              and regulators use it to screen for potential fraud.
+            </p>
+
+            <div class="table-wrap">
+              <table class="data-table ref-table" id="first-digit-table">
+                <caption>Table 1: Expected first-digit distribution under Benford's Law</caption>
+                <thead>
+                  <tr><th scope="col">First digit</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th><th scope="col">9</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">Expected</th><td>30.1%</td><td>17.6%</td><td>12.5%</td><td>9.7%</td><td>7.9%</td><td>6.7%</td><td>5.8%</td><td>5.1%</td><td>4.6%</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table ref-table" id="second-digit-table">
+                <caption>Table 2: Expected second-digit distribution under Benford's Law</caption>
+                <thead>
+                  <tr><th scope="col">Second digit</th><th scope="col">0</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th><th scope="col">9</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">Expected</th><td>12.0%</td><td>11.4%</td><td>10.9%</td><td>10.4%</td><td>10.0%</td><td>9.7%</td><td>9.3%</td><td>9.0%</td><td>8.8%</td><td>8.5%</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="muted small">
+              The second-digit probabilities are P(d) = Σ<sub>k=1..9</sub> log₁₀(1 + 1/(10k + d)); the first-two-digits
+              probabilities (10–99) are P(dd) = log₁₀(1 + 1/dd), e.g. about 4.14% for 10 and 0.44% for 99.
+            </p>
+          </section>
+
+          <section id="how-to" aria-labelledby="howto-title">
+            <h3 id="howto-title">How to check a PDF financial report</h3>
+            <ol class="steps" id="howto-steps">
+              <li><strong>Upload the PDF</strong>: click the upload area at the top of the page or drop an annual report or financial statements PDF onto it. The file is parsed only in your browser and never uploaded.</li>
+              <li><strong>Set a page range</strong>: the first half of an annual report is mostly narrative, so set the from/to pages to the financial statements and notes.</li>
+              <li><strong>Review the filters</strong>: years, dates, percentages, page numbers and note references are excluded by default; tick “Only amount-formatted numbers” to keep only figures with thousands separators or decimals.</li>
+              <li><strong>Read the verdict and charts</strong>: compare the actual and Benford distributions in the first-digit, second-digit and first-two-digits charts, and review MAD, chi-square and the overall risk level.</li>
+              <li><strong>Trace suspicious numbers</strong>: click a bar that deviates clearly to list every amount starting with that digit, with page number and context, then check them against the source or export a CSV for further analysis.</li>
+            </ol>
+          </section>
+
+          <section id="methods" aria-labelledby="methods-title">
+            <h3 id="methods-title">Tests and conformity thresholds</h3>
+            <dl class="defs">
+              <dt>First-digit test</dt>
+              <dd>Counts the first significant digit (1–9) of each amount. The basic, high-level test.</dd>
+              <dt>Second-digit test</dt>
+              <dd>Counts the second significant digit (0–9). The expected curve is flatter; deviations often reveal rounding or deliberate adjustments.</dd>
+              <dt>First-two-digits test</dt>
+              <dd>Counts the first two digits (10–99). Recommended by forensic accountant Mark Nigrini as the most effective test, because it pinpoints specific “favored” combinations, such as amounts kept just below an approval limit of 50,000 (48xx, 49xx).</dd>
+              <dt>MAD (mean absolute deviation)</dt>
+              <dd>The average absolute difference between actual and expected proportions across all digits. The main conformity measure used here; it is not directly driven by sample size.</dd>
+              <dt>Chi-square and Z tests</dt>
+              <dd>The chi-square test checks whether the overall deviation exceeds random error; per-digit Z tests (with continuity correction) show which digits are significantly over- or under-represented. With very large samples chi-square is almost always significant, so it is used as supporting evidence only.</dd>
+            </dl>
+
+            <div class="table-wrap">
+              <table class="data-table ref-table" id="mad-table">
+                <caption>Table 3: Nigrini (2012) MAD conformity ranges</caption>
+                <thead>
+                  <tr><th scope="col">Test</th><th scope="col">Close conformity</th><th scope="col">Acceptable</th><th scope="col">Marginal</th><th scope="col">Nonconformity</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">First digit</th><td>0.000–0.006</td><td>0.006–0.012</td><td>0.012–0.015</td><td>&gt; 0.015</td></tr>
+                  <tr><th scope="row">Second digit</th><td>0.000–0.008</td><td>0.008–0.010</td><td>0.010–0.012</td><td>&gt; 0.012</td></tr>
+                  <tr><th scope="row">First two digits</th><td>0.0000–0.0012</td><td>0.0012–0.0018</td><td>0.0018–0.0022</td><td>&gt; 0.0022</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              Nigrini's ranges were designed for large samples. With only one or two thousand numbers, even data that
+              follows Benford's Law perfectly can reach a first-two-digits MAD near 0.0022 from random fluctuation alone.
+              To avoid false alarms, this tool also computes a “sampling-noise reference MAD” and only reports a real
+              deviation when MAD exceeds the threshold <strong>and</strong> the chi-square test is significant at the 1% level.
+            </p>
+          </section>
+
+          <section id="applicable" aria-labelledby="applicable-title">
+            <h3 id="applicable-title">Which data follow Benford's Law</h3>
+            <div class="two-col">
+              <div>
+                <h4>✅ Usually suitable</h4>
+                <ul>
+                  <li>Financial statement amounts: revenue, costs, expenses, assets, liabilities</li>
+                  <li>Receivables and payables ledgers, general and subsidiary ledgers, expense claims</li>
+                  <li>Sales and purchase invoice amounts, bank transactions</li>
+                  <li>Tax return data and official statistics</li>
+                  <li>Natural and economic data such as populations, river areas, trading volumes</li>
+                </ul>
+              </div>
+              <div>
+                <h4>❌ Usually not suitable</h4>
+                <ul>
+                  <li>Bounded data: fixed unit prices, salary bands, ages</li>
+                  <li>Assigned numbers: invoice numbers, IDs, phone numbers, ticker codes</li>
+                  <li>Percentages, ratios, years and dates</li>
+                  <li>Small samples (fewer than about 100 numbers) or data spanning a narrow range</li>
+                  <li>Psychological pricing such as 9.99 or 199</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section id="history" aria-labelledby="history-title">
+            <h3 id="history-title">History and notable applications</h3>
+            <ul class="timeline">
+              <li><strong>1881</strong>: astronomer Simon Newcomb noticed that the early pages of logarithm tables, for numbers starting with 1, were far more worn than the later pages, and first described the phenomenon.</li>
+              <li><strong>1938</strong>: physicist Frank Benford tested it on 20,229 numbers from 20 different data sources; the law is named after him.</li>
+              <li><strong>1995</strong>: mathematician Theodore Hill gave a probabilistic explanation of why data drawn at random from many different distributions tends to follow the law.</li>
+              <li><strong>1990s onwards</strong>: Mark Nigrini applied Benford's Law systematically to tax audits and auditing, introducing the first-digit, second-digit and first-two-digits tests and the MAD conformity ranges now standard in forensic accounting.</li>
+              <li><strong>2011</strong>: Rauch and colleagues analyzed macroeconomic data reported by EU member states and found that Greece's data deviated the most, consistent with the fiscal reporting problems revealed later.</li>
+            </ul>
+          </section>
+
+          <section id="faq" aria-labelledby="faq-title">
+            <h3 id="faq-title">Frequently asked questions</h3>
+            <div class="faq" id="faq-list">
+              <details class="faq-item" open>
+                <summary>Can Benford's Law prove that financial statements are fraudulent?</summary>
+                <div class="faq-a">No. A Benford's Law test is a screening tool: a deviation is not proof of fraud, and conformity does not mean the numbers are clean. The nature of the data itself (such as a bounded range or a small sample) can also cause deviations. Treat the results as leads for further audit work, alongside source documents, the underlying business and other analytical procedures.</div>
+              </details>
+              <details class="faq-item">
+                <summary>How many numbers does a Benford's Law test need?</summary>
+                <div class="faq-a">Generally at least 100 usable numbers, ideally more than 500; the first-two-digits test works best with more than 1,000. The financial statements and notes of a listed company's annual report usually contain thousands of amounts, which is plenty.</div>
+              </details>
+              <details class="faq-item">
+                <summary>Why exclude years, dates, percentages and page numbers?</summary>
+                <div class="faq-a">These are not naturally occurring amounts: years cluster around 19xx and 20xx, page and note numbers are sequential, and percentages have a fixed range. They do not follow Benford's Law and would distort the results, so the tool excludes them by default and shows how many numbers were excluded for each reason.</div>
+              </details>
+              <details class="faq-item">
+                <summary>Is it safe to upload my PDF?</summary>
+                <div class="faq-a">Yes. The tool is a purely client-side web app: the PDF is parsed and analyzed in your browser with PDF.js, and its contents are never sent to any server, so it is suitable for unpublished statements and audit files.</div>
+              </details>
+              <details class="faq-item">
+                <summary>Does it work with scanned PDFs?</summary>
+                <div class="faq-a">Scanned PDFs contain images rather than text. Run them through OCR first (for example Adobe Acrobat or another OCR tool) to create a searchable PDF, then upload that. The tool warns you when a PDF looks like a scan.</div>
+              </details>
+              <details class="faq-item">
+                <summary>What if MAD and the chi-square test disagree?</summary>
+                <div class="faq-a">Rely mainly on MAD. Chi-square is very sensitive to sample size: with large samples tiny deviations become “significant”, while with smaller samples MAD can exceed its threshold through random fluctuation. This tool combines both: it reports a deviation only when MAD exceeds the threshold and chi-square is significant at the 1% level, and otherwise notes that the deviation may be sampling error.</div>
+              </details>
+              <details class="faq-item">
+                <summary>Does it support Chinese reports and other data formats?</summary>
+                <div class="faq-a">Yes. It recognizes amounts with thousands separators (such as 1,234,567.89), negatives in parentheses, full-width digits and currency prefixes like USD, RMB or HKD in both English and Chinese PDFs, and it skips English and Chinese dates, page numbers and note references. Data from Excel or web pages can be analyzed with “Paste text”.</div>
+              </details>
+              <details class="faq-item">
+                <summary>Does sharing a result reveal my file?</summary>
+                <div class="faq-a">No. Share links and images contain only statistics on how often each digit occurs (for example how many numbers start with 1), never the PDF, specific amounts or context. The statistics live in the # fragment of the link, which is not sent to the server. The share title defaults to the file name and can be changed or cleared before sharing.</div>
+              </details>
+              <details class="faq-item">
+                <summary>Is the tool free?</summary>
+                <div class="faq-a">Completely free, with no sign-up and no file size or usage limits (subject to your browser's memory; an annual report of several hundred pages usually takes a few seconds to a few tens of seconds).</div>
+              </details>
+            </div>
+          </section>
+
+          <section id="references" aria-labelledby="ref-title">
+            <h3 id="ref-title">References</h3>
+            <ol class="refs small">
+              <li>Newcomb, S. (1881). Note on the frequency of use of the different digits in natural numbers. <cite>American Journal of Mathematics</cite>, 4(1), 39–40.</li>
+              <li>Benford, F. (1938). The law of anomalous numbers. <cite>Proceedings of the American Philosophical Society</cite>, 78(4), 551–572.</li>
+              <li>Hill, T. P. (1995). A statistical derivation of the significant-digit law. <cite>Statistical Science</cite>, 10(4), 354–363.</li>
+              <li>Nigrini, M. J. (2012). <cite>Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection</cite>. Wiley.</li>
+              <li>Rauch, B., Göttsche, M., Brähler, G., &amp; Engel, S. (2011). Fact and fiction in EU-governmental economic data. <cite>German Economic Review</cite>, 12(3), 243–255.</li>
+            </ol>
+          </section>
+
+          <section id="english" lang="zh-CN" aria-labelledby="en-title">
+            <h3 id="en-title">中文版</h3>
+            <p class="small">
+              本福特定律检查器也提供完整的中文界面和说明：上传 PDF 财报，进行首位数字、第二位数字、前两位数字检验，定位可疑金额。
+              <a href="../" hreflang="zh-CN">查看中文版 →</a>
+            </p>
+          </section>
+        </article>
+      </main>
+
+      <footer class="site-footer small muted">
+        <p>
+          Benford's Law Checker · a free, open-source Benford's Law test ·
+          <a href="https://github.com/miragefern/ben" rel="noopener">Source code</a> ·
+          <a href="../" hreflang="zh-CN" lang="zh-CN">中文</a> ·
+          <a href="../llms.txt">llms.txt</a>
+        </p>
+        <p>Results are for reference only and do not constitute an audit opinion or investment advice.</p>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

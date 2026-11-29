@@ -7,6 +7,7 @@
  */
 
 import { significantDigits } from './benford';
+import { t } from './i18n';
 
 export interface PageText {
   page: number;
@@ -54,16 +55,9 @@ export type ExcludeReason =
   | 'ordinal'
   | 'duplicate';
 
-export const EXCLUDE_LABELS: Record<ExcludeReason, string> = {
-  percent: '百分比',
-  year: '年份',
-  date: '日期/时间',
-  small: '小于最小数值',
-  notAmount: '非金额格式',
-  code: '编号/代码',
-  ordinal: '页码/序号',
-  duplicate: '重复数值',
-};
+export function excludeLabel(reason: ExcludeReason): string {
+  return t(`ex.${reason}`);
+}
 
 export interface ExtractResult {
   numbers: ExtractedNumber[];
@@ -72,6 +66,9 @@ export interface ExtractResult {
 }
 
 // 日期与时间：这些片段在匹配数字前会被整体屏蔽
+const MONTHS =
+  'Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?';
+
 const DATE_PATTERNS: RegExp[] = [
   /\d{4}\s*年\s*(?:\d{1,2}\s*月\s*(?:\d{1,2}\s*日)?)?(?:度)?/g,
   /\d{1,2}\s*月\s*\d{1,2}\s*日/g,
@@ -80,6 +77,11 @@ const DATE_PATTERNS: RegExp[] = [
   /\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b/g,
   /\b\d{1,2}:\d{2}(?::\d{2})?\b/g,
   /\b(?:FY|Q[1-4]|H[12])\s?\d{2,4}\b/gi,
+  // 英文日期：December 31, 2024 / Dec. 31 2024 / 31 December 2024 / March 2024
+  // （日期后紧跟 ,ddd 时是金额而不是日期，如 Mar 1,234,567）
+  new RegExp(`\\b(?:${MONTHS})\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?!,\\d{3}\\b)(?:,?\\s*\\d{4})?\\b`, 'gi'),
+  new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${MONTHS})\\.?(?:,?\\s*\\d{4})?\\b`, 'gi'),
+  new RegExp(`\\b(?:${MONTHS})\\.?,?\\s+\\d{4}\\b`, 'gi'),
 ];
 
 // 数字：带千分位的写法或普通写法，可带小数
@@ -87,9 +89,10 @@ const NUMBER_RE = /(?<![\d.,])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d
 
 const CURRENCY_PREFIX = /(?:RMB|CNY|USD|HKD|EUR|GBP|JPY|SGD)$/;
 const UNIT_SUFFIX = /^(?:k|m|mn|bn|b|million|billion|thousand)(?![a-z])/i;
-const ORDINAL_BEFORE = /第\s*$/;
-const ORDINAL_AFTER = /^\s*(?:页|章|节|条|项|款|号|名|届|次|期|季度|个月|天|日|周|年)/;
-const PERCENT_AFTER = /^\s*(?:%|‰|个百分点|百分点|bps?\b)/i;
+const ORDINAL_BEFORE = /(?:第|#|\b(?:page|p\.|pp\.|note|notes|item|section|chapter|part|no\.))\s*$/i;
+const ORDINAL_AFTER =
+  /^\s*(?:页|章|节|条|项|款|号|名|届|次|期|季度|个月|天|日|周|年|(?:months?|years?|weeks?|days?|employees?|times)\b)/i;
+const PERCENT_AFTER = /^\s*(?:%|‰|个百分点|百分点|bps?\b|per\s?cent\b|percentage points?\b)/i;
 
 /** 统一全角字符与特殊负号，方便后续正则处理 */
 export function normalizeText(text: string): string {

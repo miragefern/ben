@@ -2,7 +2,8 @@
  * 实际分布（柱）与本福特期望分布（折线）对比图，纯 SVG 绘制。
  */
 
-import type { TestResult, DigitRow } from './benford';
+import { testLabel, type TestResult, type DigitRow } from './benford';
+import { t, fmtInt } from './i18n';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -69,7 +70,7 @@ export function renderChart(container: HTMLElement, result: TestResult, opts: Ch
     width,
     height,
     role: 'img',
-    'aria-label': `${result.kind} 检验：实际分布与本福特期望分布对比`,
+    'aria-label': t('chart.aria', { test: testLabel(result.kind) }),
     class: 'chart-svg',
   });
 
@@ -78,19 +79,19 @@ export function renderChart(container: HTMLElement, result: TestResult, opts: Ch
   for (let v = 0; v <= yMax + 1e-9; v += step) {
     const yy = y(v);
     el('line', { x1: m.left, x2: width - m.right, y1: yy, y2: yy, class: v === 0 ? 'baseline' : 'gridline' }, grid);
-    const t = el('text', { x: m.left - 8, y: yy, class: 'tick tick-y', 'text-anchor': 'end', 'dominant-baseline': 'middle' }, grid);
-    t.textContent = pct(v, step < 0.01 ? 1 : 0);
+    const label = el('text', { x: m.left - 8, y: yy, class: 'tick tick-y', 'text-anchor': 'end', 'dominant-baseline': 'middle' }, grid);
+    label.textContent = pct(v, step < 0.01 ? 1 : 0);
   }
 
   // 横轴刻度：密集时每 10 个标一次
   const xAxis = el('g', { class: 'x-axis' }, svg);
   rows.forEach((r, i) => {
     if (dense && r.digit % 10 !== 0 && r.digit !== 99) return;
-    const t = el('text', { x: cx(i), y: m.top + plotH + 18, class: 'tick', 'text-anchor': 'middle' }, xAxis);
-    t.textContent = String(r.digit);
+    const label = el('text', { x: cx(i), y: m.top + plotH + 18, class: 'tick', 'text-anchor': 'middle' }, xAxis);
+    label.textContent = String(r.digit);
   });
   const axisTitle = el('text', { x: m.left + plotW / 2, y: height - 4, class: 'axis-title', 'text-anchor': 'middle' }, svg);
-  axisTitle.textContent = '数字';
+  axisTitle.textContent = t('chart.axis');
 
   // 实际分布柱
   const bars = el('g', { class: 'bars' }, svg);
@@ -109,8 +110,8 @@ export function renderChart(container: HTMLElement, result: TestResult, opts: Ch
   rows.forEach((r, i) => {
     if (r.significance < 2) return;
     const yy = Math.min(y(r.actual), y(r.expected)) - 8;
-    const t = el('text', { x: cx(i), y: yy, class: 'sig-mark', 'text-anchor': 'middle' }, marks);
-    t.textContent = r.diff > 0 ? '▲' : '▼';
+    const label = el('text', { x: cx(i), y: yy, class: 'sig-mark', 'text-anchor': 'middle' }, marks);
+    label.textContent = r.diff > 0 ? '▲' : '▼';
   });
 
   // 期望分布折线
@@ -174,15 +175,14 @@ export function renderChart(container: HTMLElement, result: TestResult, opts: Ch
 }
 
 function tooltipText(r: DigitRow): string {
-  return `数字 ${r.digit}：实际 ${pct(r.actual, 2)}，期望 ${pct(r.expected, 2)}，Z = ${r.z.toFixed(2)}`;
+  return t('tt.aria', { d: r.digit, a: pct(r.actual, 2), e: pct(r.expected, 2), z: r.z.toFixed(2) });
 }
 
 function tooltipHtml(r: DigitRow, selectable: boolean): string {
-  const sig =
-    r.significance === 2 ? '⚠ 1% 水平显著偏离' : r.significance === 1 ? '△ 5% 水平显著偏离' : '偏离不显著';
-  return `<div class="tt-title">数字 ${r.digit}</div>
-    <div class="tt-row"><span class="key key-actual"></span>实际 <b>${pct(r.actual, 2)}</b>（${r.count} 个）</div>
-    <div class="tt-row"><span class="key key-expected"></span>期望 <b>${pct(r.expected, 2)}</b></div>
+  const sig = t(r.significance === 2 ? 'tt.sig2' : r.significance === 1 ? 'tt.sig1' : 'tt.sig0');
+  return `<div class="tt-title">${t('tt.digit', { d: r.digit })}</div>
+    <div class="tt-row"><span class="key key-actual"></span>${t('tt.actual')} <b>${pct(r.actual, 2)}</b>${t('tt.count', { n: fmtInt(r.count) })}</div>
+    <div class="tt-row"><span class="key key-expected"></span>${t('tt.expected')} <b>${pct(r.expected, 2)}</b></div>
     <div class="tt-row tt-muted">Z = ${r.z.toFixed(2)} · ${sig}</div>
-    ${selectable ? '<div class="tt-row tt-muted">点击查看对应数字</div>' : ''}`;
+    ${selectable ? `<div class="tt-row tt-muted">${t('tt.click')}</div>` : ''}`;
 }

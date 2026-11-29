@@ -9,6 +9,10 @@ const BUILD_DATE = process.env.BUILD_DATE ?? new Date().toISOString().slice(0, 1
 export default defineConfig({
   // 相对路径，方便部署到 GitHub Pages 或任意静态目录
   base: './',
-  build: { target: 'es2022' },
+  build: {
+    target: 'es2022',
+    // 中文页与英文页是两个独立的静态页面，便于搜索引擎分别收录
+    rollupOptions: { input: { zh: 'index.html', en: 'en/index.html' } },
+  },
   plugins: [seoPlugin({ siteUrl: SITE_URL, buildDate: BUILD_DATE })],
 });
