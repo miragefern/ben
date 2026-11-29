@@ -33,6 +33,30 @@ npm run build    # 构建静态站点到 dist/
 
 构建产物是纯静态文件（`base: './'`），可直接部署到 GitHub Pages、Netlify、Vercel 或任意静态服务器。
 
+## 部署与 SEO / GEO
+
+推送到 `main` 分支后，`.github/workflows/deploy.yml` 会自动测试、构建并发布到 GitHub Pages
+（首次使用需在仓库 **Settings → Pages → Source** 选择 **GitHub Actions**）。
+
+正式网址通过环境变量 `SITE_URL` 设置（默认 `https://miragefern.github.io/ben/`），用于 canonical、
+Open Graph、sitemap、结构化数据等。使用自定义域名时，在仓库 **Settings → Variables** 中添加 `SITE_URL`，
+或本地构建时 `SITE_URL=https://your-domain.com/ npm run build`。
+
+构建时 `seo/plugin.ts` 会：
+
+- 替换 `index.html` 中的 `%SITE_URL%`、`%BUILD_DATE%`；
+- 从页面上可见的“常见问题”和“使用步骤”自动生成 FAQPage、HowTo 结构化数据（与页面内容保持一致）；
+- 生成 `robots.txt`（明确允许搜索引擎和 AI 爬虫）、`sitemap.xml` 和 `llms.txt`（面向大模型的站点摘要，模板在 `seo/llms.txt`）。
+
+`tests/seo.test.ts` 会校验页面中的参考数据表与算法一致、结构化数据与可见内容一致。
+
+上线后建议：
+
+- 在 [Google Search Console](https://search.google.com/search-console)、[百度搜索资源平台](https://ziyuan.baidu.com/)、
+  [Bing Webmaster Tools](https://www.bing.com/webmasters) 验证网站并提交 `sitemap.xml`；
+- 注意：`robots.txt` 只在域名根目录生效。部署在 `用户名.github.io/ben/` 这类子路径时爬虫不会读取它，
+  需要直接在上述平台提交 sitemap；使用自定义域名可解决这个问题。
+
 ## 代码结构
 
 | 文件 | 作用 |
@@ -43,6 +67,8 @@ npm run build    # 构建静态站点到 dist/
 | `src/chart.ts` | 实际分布 vs 期望分布对比图（SVG） |
 | `src/demo.ts` | 示例数据生成 |
 | `src/main.ts` | 界面逻辑 |
+| `seo/` | 构建期 SEO 插件与 llms.txt 模板 |
+| `public/` | 图标、分享图、manifest |
 | `tests/` | Vitest 单元测试 |
 
 ## 使用建议

@@ -11,6 +11,7 @@
   --series-expected: #f47230;
   --accent: #257de0;
   --accent-wash: rgba(37, 125, 224, 0.1);
+  --link: #1b64be;
   --good: #0aac23;
   --good-text: #006c10;
   --warning: #fbb315;
@@ -34,6 +35,7 @@
     --series-expected: #e76624;
     --accent: #338ced;
     --accent-wash: rgba(51, 140, 237, 0.14);
+    --link: #6aabf1;
     --good-text: #53c556;
     --mark-bg: #5a4a00;
   }
@@ -62,7 +64,8 @@ body {
 }
 
 h1 {
-  font-size: 28px;
+  font-size: 26px;
+  line-height: 1.3;
   margin: 0 0 4px;
 }
 h2 {
@@ -563,7 +566,7 @@ textarea {
 .table-details summary {
   cursor: pointer;
   font-size: 14px;
-  color: var(--accent);
+  color: var(--link);
 }
 .table-wrap {
   overflow: auto;
@@ -627,10 +630,6 @@ textarea {
   margin-top: 10px;
 }
 
-.about ul {
-  padding-left: 20px;
-}
-
 @media print {
   #input-card,
   #options-card,
@@ -640,5 +639,157 @@ textarea {
   }
   .table-wrap.tall {
     max-height: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 导航、说明文章、页脚 */
+
+a {
+  color: var(--link);
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+}
+.skip-link:focus {
+  left: 16px;
+  top: 16px;
+  z-index: 10;
+  background: var(--surface);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.toc a {
+  text-decoration: none;
+}
+.toc a:hover {
+  text-decoration: underline;
+}
+
+.guide {
+  padding: 28px;
+}
+.guide > h2 {
+  font-size: 22px;
+  margin-bottom: 0;
+}
+.guide .meta {
+  margin: 4px 0 8px;
+}
+.guide section {
+  scroll-margin-top: 16px;
+  padding-top: 20px;
+  margin-top: 20px;
+  border-top: 1px solid var(--grid);
+}
+.guide h3 {
+  font-size: 18px;
+  margin: 0 0 10px;
+}
+.guide h4 {
+  font-size: 15px;
+  margin: 0 0 6px;
+}
+.guide p,
+.guide li,
+.guide dd {
+  max-width: 76ch;
+}
+.lead {
+  font-size: 16px;
+}
+.ref-table {
+  width: auto;
+  margin: 8px 0 12px;
+}
+.ref-table caption {
+  text-align: left;
+  font-size: 13px;
+  color: var(--text-2);
+  padding-bottom: 4px;
+}
+.ref-table th[scope='row'] {
+  color: var(--text-2);
+  font-weight: 500;
+}
+.ref-table td {
+  text-align: right;
+}
+.steps,
+.timeline,
+.guide ul {
+  padding-left: 22px;
+}
+.steps li,
+.timeline li {
+  margin-bottom: 6px;
+}
+.defs dt {
+  font-weight: 600;
+  margin-top: 10px;
+}
+.defs dd {
+  margin: 2px 0 0;
+  color: var(--text-2);
+}
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.faq-item {
+  border-bottom: 1px solid var(--grid);
+  padding: 10px 0;
+}
+.faq-item summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.faq-a {
+  margin-top: 6px;
+  color: var(--text-2);
+  max-width: 76ch;
+}
+.refs {
+  padding-left: 22px;
+  color: var(--text-2);
+}
+.site-footer {
+  text-align: center;
+  margin-top: 24px;
+}
+.site-footer p {
+  margin: 4px 0;
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 20px 14px 48px;
+  }
+  h1 {
+    font-size: 21px;
+  }
+  .subtitle {
+    font-size: 14px;
+  }
+  .dropzone {
+    padding: 24px 12px;
   }
 }

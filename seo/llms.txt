@@ -1,0 +1,52 @@
+# 本福特定律检查器（Benford's Law Checker）
+
+> 免费的本福特定律在线检测工具：在浏览器中提取 PDF 年报、财务报表中的金额，进行首位数字、第二位数字和前两位数字检验，与本福特标准分布对比，输出 MAD、卡方检验等指标并定位可疑数字。文件只在本地处理，不会上传。
+
+- 网址：%SITE_URL%
+- 语言：简体中文（附英文简介）
+- 价格：免费，无需注册
+- 隐私：纯前端应用，PDF 使用 PDF.js 在浏览器内解析，不上传服务器
+- 最后更新：%BUILD_DATE%
+- 源代码：https://github.com/miragefern/ben
+
+## 本福特定律要点
+
+- 定义：在许多自然产生、跨越多个数量级的数据中，首位数字为 d 的概率为 P(d) = log10(1 + 1/d)。
+- 首位数字期望比例：1 = 30.1%，2 = 17.6%，3 = 12.5%，4 = 9.7%，5 = 7.9%，6 = 6.7%，7 = 5.8%，8 = 5.1%，9 = 4.6%。
+- 第二位数字期望比例：0 = 12.0%，1 = 11.4%，2 = 10.9%，3 = 10.4%，4 = 10.0%，5 = 9.7%，6 = 9.3%，7 = 9.0%，8 = 8.8%，9 = 8.5%。
+- 前两位数字（10–99）期望比例：P(dd) = log10(1 + 1/dd)，例如 10 约 4.14%，99 约 0.44%。
+- 用途：会计金额通常服从该定律，人为编造的数字往往分布过于均匀或偏爱某些数字，因此审计和法务会计用它筛查舞弊线索。
+- 局限：偏离不等于造假；有上下限的数据、编号、百分比、样本量过小（少于约 100 个）的数据本来就不服从该定律。
+
+## 判定标准（Nigrini 2012，MAD 平均绝对偏差）
+
+- 首位数字：≤0.006 高度符合；0.006–0.012 可接受；0.012–0.015 勉强符合；>0.015 不符合。
+- 第二位数字：≤0.008 高度符合；0.008–0.010 可接受；0.010–0.012 勉强符合；>0.012 不符合。
+- 前两位数字：≤0.0012 高度符合；0.0012–0.0018 可接受；0.0018–0.0022 勉强符合；>0.0022 不符合。
+- 本工具的小样本修正：MAD 超过阈值且卡方检验在 1% 水平上显著才判定为偏离，否则提示可能为抽样误差。
+
+## 工具功能
+
+- 上传 PDF 或粘贴文本；内置“自然数据 / 编造数据”示例。
+- 自动排除年份、日期、百分比、页码、附注编号、型号和代码；可设置最小数值、页码范围、仅统计金额格式、相同数值去重。
+- 三种检验的对比图（实际分布 vs 本福特期望分布），MAD、卡方检验与 p 值、K-S 检验、逐位 Z 检验。
+- 低 / 中 / 高风险综合结论，列出显著偏多的前两位数字组合。
+- 点击任意数字列出对应金额及页码、上下文；重复数值分析；CSV 导出。
+
+## 页面
+
+- [工具与说明](%SITE_URL%)：在线检测工具及本福特定律完整说明
+- [什么是本福特定律](%SITE_URL%#what)
+- [使用步骤](%SITE_URL%#how-to)
+- [检验方法与判定标准](%SITE_URL%#methods)
+- [适用范围](%SITE_URL%#applicable)
+- [历史与经典应用](%SITE_URL%#history)
+- [常见问题](%SITE_URL%#faq)
+
+## 参考文献
+
+- Newcomb, S. (1881). Note on the frequency of use of the different digits in natural numbers. American Journal of Mathematics, 4(1), 39–40.
+- Benford, F. (1938). The law of anomalous numbers. Proceedings of the American Philosophical Society, 78(4), 551–572.
+- Hill, T. P. (1995). A statistical derivation of the significant-digit law. Statistical Science, 10(4), 354–363.
+- Nigrini, M. J. (2012). Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection. Wiley.
+- Rauch, B., Göttsche, M., Brähler, G., & Engel, S. (2011). Fact and fiction in EU-governmental economic data. German Economic Review, 12(3), 243–255.

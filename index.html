@@ -1,158 +1,454 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" prefix="og: https://ogp.me/ns#">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>本福特定律在线检测工具 - PDF财报数字造假分析 | Benford's Law Checker</title>
+    <meta
+      name="description"
+      content="免费的本福特定律（Benford's Law）在线检测工具：上传PDF年报或财务报表，自动提取金额，进行首位数字、第二位数字、前两位数字检验，与标准分布对比，输出MAD、卡方检验结果并定位可疑数字。文件仅在浏览器本地处理，不会上传。"
+    />
+    <meta name="keywords" content="本福特定律,本福特定律检验,Benford定律,首位数字定律,财务造假识别,财报造假检测,审计分析工具,PDF数字分析,Benford's Law,MAD检验,舞弊审计" />
+    <meta name="author" content="本福特定律检查器" />
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
+    <link rel="canonical" href="%SITE_URL%" />
+    <link rel="alternate" hreflang="zh-CN" href="%SITE_URL%" />
+    <link rel="alternate" hreflang="x-default" href="%SITE_URL%" />
+
+    <!-- 百度 / 国内搜索引擎与移动端 -->
+    <meta name="applicable-device" content="pc,mobile" />
+    <meta name="renderer" content="webkit" />
+    <meta http-equiv="Cache-Control" content="no-transform" />
+    <meta http-equiv="Cache-Control" content="no-siteapp" />
+
+    <!-- Open Graph / 社交分享 -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:site_name" content="本福特定律检查器" />
+    <meta property="og:title" content="本福特定律在线检测工具 - PDF财报数字造假分析" />
+    <meta property="og:description" content="上传PDF财报，一键检验数字分布是否符合本福特定律，定位可疑金额。免费、无需注册、文件不上传。" />
+    <meta property="og:url" content="%SITE_URL%" />
+    <meta property="og:image" content="%SITE_URL%og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="本福特定律检查器：实际数字分布与本福特标准分布对比图" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="本福特定律在线检测工具 - PDF财报数字造假分析" />
+    <meta name="twitter:description" content="上传PDF财报，一键检验数字分布是否符合本福特定律，定位可疑金额。" />
+    <meta name="twitter:image" content="%SITE_URL%og-image.png" />
+
+    <!-- 图标与 PWA -->
+    <meta name="theme-color" content="#257de0" />
     <meta name="color-scheme" content="light dark" />
-    <title>本福特定律检查器 · PDF 财报数字分析</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23257de0'/><path d='M7 25V9h4v16zM14 25v-9h4v9zM21 25v-6h4v6z' fill='white'/></svg>" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+
+    <!-- 面向 AI 搜索 / 大模型的站点说明 -->
+    <link rel="alternate" type="text/plain" title="LLM 摘要" href="llms.txt" />
+
+    <!-- 结构化数据：WebApplication + Article；FAQPage 与 HowTo 在构建时由页面内容自动生成 -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "%SITE_URL%#website",
+            "url": "%SITE_URL%",
+            "name": "本福特定律检查器",
+            "alternateName": "Benford's Law Checker",
+            "inLanguage": "zh-CN"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "%SITE_URL%#app",
+            "name": "本福特定律检查器",
+            "alternateName": ["Benford's Law Checker", "本福特定律在线检测工具"],
+            "url": "%SITE_URL%",
+            "description": "在浏览器中提取 PDF 财报中的数字，进行首位数字、第二位数字和前两位数字的本福特定律检验，与标准分布对比并定位可疑金额。",
+            "applicationCategory": "FinanceApplication",
+            "applicationSubCategory": "审计分析 / 财务舞弊检测",
+            "operatingSystem": "任何支持现代浏览器的系统",
+            "browserRequirements": "需要启用 JavaScript",
+            "inLanguage": "zh-CN",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+            "image": "%SITE_URL%og-image.png",
+            "screenshot": "%SITE_URL%og-image.png",
+            "dateModified": "%BUILD_DATE%",
+            "featureList": [
+              "PDF 文本本地解析，文件不上传",
+              "首位数字检验（1–9）",
+              "第二位数字检验（0–9）",
+              "前两位数字检验（10–99）",
+              "MAD 平均绝对偏差与 Nigrini 符合度分级",
+              "卡方检验、K-S 检验、逐位 Z 检验",
+              "自动排除年份、日期、百分比、页码、附注编号",
+              "点击定位可疑数字及其页码与上下文",
+              "重复数值分析与 CSV 导出"
+            ]
+          },
+          {
+            "@type": "Article",
+            "@id": "%SITE_URL%#guide",
+            "headline": "本福特定律是什么？如何用它检测财报数字造假",
+            "about": { "@type": "Thing", "name": "本福特定律", "sameAs": ["https://zh.wikipedia.org/wiki/%E6%9C%AC%E7%A6%8F%E7%89%B9%E5%AE%9A%E5%BE%8B", "https://en.wikipedia.org/wiki/Benford%27s_law"] },
+            "inLanguage": "zh-CN",
+            "datePublished": "2026-11-29",
+            "dateModified": "%BUILD_DATE%",
+            "author": { "@type": "Organization", "name": "本福特定律检查器" },
+            "publisher": { "@type": "Organization", "name": "本福特定律检查器" },
+            "image": "%SITE_URL%og-image.png",
+            "mainEntityOfPage": "%SITE_URL%",
+            "isPartOf": { "@id": "%SITE_URL%#website" }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
+    <a class="skip-link" href="#guide">跳到本福特定律说明</a>
     <div class="page">
       <header class="site-header">
-        <h1>本福特定律检查器</h1>
+        <h1>本福特定律在线检测工具：PDF 财报数字造假分析</h1>
         <p class="subtitle">
-          上传 PDF（如公司年报、财务报表），提取其中的数字，与本福特定律的理论分布对比，找出可疑的偏离。
+          上传 PDF（如上市公司年报、财务报表、审计底稿），自动提取其中的金额，进行首位数字、第二位数字、前两位数字检验，
+          与本福特定律（Benford's Law）的标准分布对比，找出可疑的偏离。
         </p>
-        <p class="privacy">🔒 全部在浏览器本地处理，文件不会上传到任何服务器。</p>
+        <p class="privacy">🔒 免费、无需注册；全部在浏览器本地处理，文件不会上传到任何服务器。</p>
+        <nav class="toc" aria-label="页面导航">
+          <a href="#what">什么是本福特定律</a>
+          <a href="#how-to">使用步骤</a>
+          <a href="#methods">检验方法与判定标准</a>
+          <a href="#applicable">适用范围</a>
+          <a href="#history">历史与案例</a>
+          <a href="#faq">常见问题</a>
+        </nav>
       </header>
 
-      <section class="card" id="input-card">
-        <div class="tabs" role="tablist">
-          <button class="tab active" role="tab" data-input-tab="pdf" aria-selected="true">上传 PDF</button>
-          <button class="tab" role="tab" data-input-tab="text" aria-selected="false">粘贴文本</button>
-          <button class="tab" role="tab" data-input-tab="demo" aria-selected="false">示例数据</button>
-        </div>
-
-        <div data-input-panel="pdf">
-          <label class="dropzone" id="dropzone">
-            <input type="file" id="file-input" accept="application/pdf,.pdf" hidden />
-            <span class="dz-icon">📄</span>
-            <span class="dz-main">点击选择或拖入 PDF 文件</span>
-            <span class="dz-hint">支持带文本层的 PDF；扫描件（图片）需先进行 OCR</span>
-          </label>
-          <div class="progress" id="progress" hidden>
-            <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
-            <span id="progress-text"></span>
+      <main>
+        <section class="card" id="input-card" aria-label="上传与输入">
+          <div class="tabs" role="tablist">
+            <button class="tab active" role="tab" data-input-tab="pdf" aria-selected="true">上传 PDF</button>
+            <button class="tab" role="tab" data-input-tab="text" aria-selected="false">粘贴文本</button>
+            <button class="tab" role="tab" data-input-tab="demo" aria-selected="false">示例数据</button>
           </div>
-        </div>
 
-        <div data-input-panel="text" hidden>
-          <textarea id="text-input" rows="8" placeholder="粘贴包含数字的文本，例如从 Excel 或网页复制的报表内容……"></textarea>
-          <button class="btn primary" id="text-analyze">分析文本</button>
-        </div>
-
-        <div data-input-panel="demo" hidden>
-          <p class="muted">用随机生成的模拟报表体验工具（不对应任何真实公司）：</p>
-          <div class="btn-row">
-            <button class="btn" id="demo-natural">自然数据（应符合本福特定律）</button>
-            <button class="btn" id="demo-fabricated">编造数据（模拟人为捏造）</button>
-          </div>
-        </div>
-
-        <p class="error" id="error" hidden></p>
-      </section>
-
-      <section class="card" id="options-card">
-        <h2>筛选条件</h2>
-        <p class="muted small">财报中的年份、日期、页码、附注编号、百分比等并非“自然”数据，会干扰检验，默认排除。修改后自动重新分析。</p>
-        <div class="options">
-          <label class="opt">
-            <span>最小数值</span>
-            <input type="number" id="opt-min" min="0" step="1" value="10" />
-          </label>
-          <label class="opt">
-            <span>起始页</span>
-            <input type="number" id="opt-from" min="1" step="1" placeholder="全部" />
-          </label>
-          <label class="opt">
-            <span>结束页</span>
-            <input type="number" id="opt-to" min="1" step="1" placeholder="全部" />
-          </label>
-          <label class="check"><input type="checkbox" id="opt-percent" checked /> 排除百分比</label>
-          <label class="check"><input type="checkbox" id="opt-years" checked /> 排除年份（1900–2099）</label>
-          <label class="check"><input type="checkbox" id="opt-dates" checked /> 排除日期和时间</label>
-          <label class="check" title="财务报表中的金额通常带有千分位分隔符（如 1,234,567.89）或小数">
-            <input type="checkbox" id="opt-amounts" /> 仅统计金额格式数字（含千分位或小数）
-          </label>
-          <label class="check" title="同一数字在报表多处重复出现（如合计数、上下期对比）时只统计一次">
-            <input type="checkbox" id="opt-dedupe" /> 相同数值只计一次
-          </label>
-        </div>
-      </section>
-
-      <section id="results" hidden>
-        <div class="card verdict" id="verdict"></div>
-
-        <div class="tiles" id="tiles"></div>
-
-        <section class="card">
-          <div class="card-head">
-            <h2>分布对比</h2>
-            <div class="tabs compact" role="tablist" id="test-tabs">
-              <button class="tab active" role="tab" data-test="first" aria-selected="true">首位数字</button>
-              <button class="tab" role="tab" data-test="second" aria-selected="false">第二位数字</button>
-              <button class="tab" role="tab" data-test="firstTwo" aria-selected="false">前两位数字</button>
+          <div data-input-panel="pdf">
+            <label class="dropzone" id="dropzone">
+              <input type="file" id="file-input" accept="application/pdf,.pdf" hidden />
+              <span class="dz-icon" aria-hidden="true">📄</span>
+              <span class="dz-main">点击选择或拖入 PDF 文件</span>
+              <span class="dz-hint">支持带文本层的 PDF；扫描件（图片）需先进行 OCR</span>
+            </label>
+            <div class="progress" id="progress" hidden>
+              <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+              <span id="progress-text"></span>
             </div>
           </div>
-          <p class="muted small" id="test-desc"></p>
-          <div class="legend">
-            <span><span class="swatch swatch-bar"></span>实际分布</span>
-            <span><span class="swatch swatch-line"></span>本福特期望分布</span>
-            <span class="muted">▲▼ 在 1% 水平上显著偏多/偏少</span>
-          </div>
-          <div class="chart" id="chart"></div>
-          <div class="stats" id="stats"></div>
-          <details class="table-details">
-            <summary>查看数据表</summary>
-            <div class="table-wrap"><table class="data-table" id="digit-table"></table></div>
-          </details>
-        </section>
 
-        <section class="card">
-          <div class="card-head">
-            <h2 id="numbers-title">提取到的数字</h2>
+          <div data-input-panel="text" hidden>
+            <label for="text-input" class="visually-hidden">粘贴包含数字的文本</label>
+            <textarea id="text-input" rows="8" placeholder="粘贴包含数字的文本，例如从 Excel 或网页复制的报表内容……"></textarea>
+            <button class="btn primary" id="text-analyze">分析文本</button>
+          </div>
+
+          <div data-input-panel="demo" hidden>
+            <p class="muted">用随机生成的模拟报表体验工具（不对应任何真实公司）：</p>
             <div class="btn-row">
-              <button class="btn small" id="clear-filter" hidden>清除筛选</button>
-              <button class="btn small" id="export-numbers">导出数字 CSV</button>
-              <button class="btn small" id="export-digits">导出检验结果 CSV</button>
+              <button class="btn" id="demo-natural">自然数据（应符合本福特定律）</button>
+              <button class="btn" id="demo-fabricated">编造数据（模拟人为捏造）</button>
             </div>
           </div>
-          <p class="muted small">点击上方图表中的柱子可以筛选以该数字开头的数字，方便回到 PDF 原文核查。</p>
-          <div class="table-wrap tall"><table class="data-table" id="numbers-table"></table></div>
-          <button class="btn small" id="show-more" hidden>显示更多</button>
+
+          <p class="error" id="error" role="alert" hidden></p>
+          <noscript><p class="error">本工具需要启用 JavaScript 才能分析文件；下方的本福特定律说明无需 JavaScript 即可阅读。</p></noscript>
         </section>
 
-        <section class="card">
-          <h2>重复出现最多的数值</h2>
-          <p class="muted small">同一金额异常频繁地出现，可能是正常的合计/对比数，也可能是复制或编造数据的迹象。</p>
-          <div class="table-wrap"><table class="data-table" id="dup-table"></table></div>
+        <section class="card" id="options-card" aria-labelledby="options-title">
+          <h2 id="options-title">筛选条件</h2>
+          <p class="muted small">财报中的年份、日期、页码、附注编号、百分比等并非“自然”数据，会干扰检验，默认排除。修改后自动重新分析。</p>
+          <div class="options">
+            <label class="opt">
+              <span>最小数值</span>
+              <input type="number" id="opt-min" min="0" step="1" value="10" />
+            </label>
+            <label class="opt">
+              <span>起始页</span>
+              <input type="number" id="opt-from" min="1" step="1" placeholder="全部" />
+            </label>
+            <label class="opt">
+              <span>结束页</span>
+              <input type="number" id="opt-to" min="1" step="1" placeholder="全部" />
+            </label>
+            <label class="check"><input type="checkbox" id="opt-percent" checked /> 排除百分比</label>
+            <label class="check"><input type="checkbox" id="opt-years" checked /> 排除年份（1900–2099）</label>
+            <label class="check"><input type="checkbox" id="opt-dates" checked /> 排除日期和时间</label>
+            <label class="check" title="财务报表中的金额通常带有千分位分隔符（如 1,234,567.89）或小数">
+              <input type="checkbox" id="opt-amounts" /> 仅统计金额格式数字（含千分位或小数）
+            </label>
+            <label class="check" title="同一数字在报表多处重复出现（如合计数、上下期对比）时只统计一次">
+              <input type="checkbox" id="opt-dedupe" /> 相同数值只计一次
+            </label>
+          </div>
         </section>
 
-        <section class="card">
-          <h2>排除明细</h2>
-          <div id="excluded"></div>
-        </section>
-      </section>
+        <section id="results" aria-label="检验结果" hidden>
+          <div class="card verdict" id="verdict" aria-live="polite"></div>
 
-      <section class="card about">
-        <h2>关于本福特定律</h2>
+          <div class="tiles" id="tiles"></div>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>分布对比</h2>
+              <div class="tabs compact" role="tablist" id="test-tabs">
+                <button class="tab active" role="tab" data-test="first" aria-selected="true">首位数字</button>
+                <button class="tab" role="tab" data-test="second" aria-selected="false">第二位数字</button>
+                <button class="tab" role="tab" data-test="firstTwo" aria-selected="false">前两位数字</button>
+              </div>
+            </div>
+            <p class="muted small" id="test-desc"></p>
+            <div class="legend">
+              <span><span class="swatch swatch-bar"></span>实际分布</span>
+              <span><span class="swatch swatch-line"></span>本福特期望分布</span>
+              <span class="muted">▲▼ 在 1% 水平上显著偏多/偏少</span>
+            </div>
+            <div class="chart" id="chart"></div>
+            <div class="stats" id="stats"></div>
+            <details class="table-details">
+              <summary>查看数据表</summary>
+              <div class="table-wrap"><table class="data-table" id="digit-table"></table></div>
+            </details>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2 id="numbers-title">提取到的数字</h2>
+              <div class="btn-row">
+                <button class="btn small" id="clear-filter" hidden>清除筛选</button>
+                <button class="btn small" id="export-numbers">导出数字 CSV</button>
+                <button class="btn small" id="export-digits">导出检验结果 CSV</button>
+              </div>
+            </div>
+            <p class="muted small">点击上方图表中的柱子可以筛选以该数字开头的数字，方便回到 PDF 原文核查。</p>
+            <div class="table-wrap tall"><table class="data-table" id="numbers-table"></table></div>
+            <button class="btn small" id="show-more" hidden>显示更多</button>
+          </section>
+
+          <section class="card">
+            <h2>重复出现最多的数值</h2>
+            <p class="muted small">同一金额异常频繁地出现，可能是正常的合计/对比数，也可能是复制或编造数据的迹象。</p>
+            <div class="table-wrap"><table class="data-table" id="dup-table"></table></div>
+          </section>
+
+          <section class="card">
+            <h2>排除明细</h2>
+            <div id="excluded"></div>
+          </section>
+        </section>
+
+        <article class="card guide" id="guide" aria-labelledby="guide-title">
+          <h2 id="guide-title">本福特定律是什么？如何用它检测财报数字造假</h2>
+          <p class="meta muted small">最后更新：<time datetime="%BUILD_DATE%">%BUILD_DATE%</time></p>
+
+          <section id="what" aria-labelledby="what-title">
+            <h3 id="what-title">什么是本福特定律</h3>
+            <p class="lead">
+              <strong>本福特定律（Benford's Law，又称首位数字定律、第一数字定律）</strong>指出：在许多自然产生、
+              跨越多个数量级的数据中，首位数字为 d 的概率为 <strong>P(d) = log₁₀(1 + 1/d)</strong>。
+              因此以 <strong>1 开头的数约占 30.1%</strong>，以 2 开头的约占 17.6%，而以 <strong>9 开头的仅约占 4.6%</strong>，
+              而不是直觉上的各占 11.1%。
+            </p>
+            <p>
+              公司的营业收入、成本费用、应收应付款、资产余额等会计金额，通常是大量交易累加、乘以价格和数量形成的，
+              跨越多个数量级，因此一般符合本福特定律。而人为编造数字时，人们倾向于让各个数字“看起来随机”、分布均匀，
+              或者偏爱某些数字，结果往往偏离本福特分布。这正是审计师和监管机构用它筛查财务舞弊线索的原理。
+            </p>
+
+            <div class="table-wrap">
+              <table class="data-table ref-table" id="first-digit-table">
+                <caption>表 1：本福特定律首位数字的期望分布</caption>
+                <thead>
+                  <tr><th scope="col">首位数字</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th><th scope="col">9</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">期望比例</th><td>30.1%</td><td>17.6%</td><td>12.5%</td><td>9.7%</td><td>7.9%</td><td>6.7%</td><td>5.8%</td><td>5.1%</td><td>4.6%</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table ref-table" id="second-digit-table">
+                <caption>表 2：本福特定律第二位数字的期望分布</caption>
+                <thead>
+                  <tr><th scope="col">第二位数字</th><th scope="col">0</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th><th scope="col">9</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">期望比例</th><td>12.0%</td><td>11.4%</td><td>10.9%</td><td>10.4%</td><td>10.0%</td><td>9.7%</td><td>9.3%</td><td>9.0%</td><td>8.8%</td><td>8.5%</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="muted small">
+              第二位数字的期望比例为 P(d) = Σ<sub>k=1..9</sub> log₁₀(1 + 1/(10k + d))；前两位数字（10–99）的期望比例为
+              P(dd) = log₁₀(1 + 1/dd)，例如以 10 开头约占 4.14%，以 99 开头约占 0.44%。
+            </p>
+          </section>
+
+          <section id="how-to" aria-labelledby="howto-title">
+            <h3 id="howto-title">如何用本工具检测 PDF 财报</h3>
+            <ol class="steps" id="howto-steps">
+              <li><strong>上传 PDF</strong>：点击页面顶部的上传区域，或把年报、财务报表 PDF 拖进去。文件只在你的浏览器中解析，不会上传。</li>
+              <li><strong>设置页码范围</strong>：年报前半部分多为文字描述，建议把起始页和结束页设为“财务报表及附注”所在的页码。</li>
+              <li><strong>检查筛选条件</strong>：工具默认排除年份、日期、百分比、页码和附注编号；如需只统计带千分位的金额，勾选“仅统计金额格式数字”。</li>
+              <li><strong>查看结论与对比图</strong>：在首位数字、第二位数字、前两位数字三张图中对比实际分布与本福特标准分布，并查看 MAD、卡方检验等指标和风险等级。</li>
+              <li><strong>定位可疑数字</strong>：点击偏离明显的柱子，列出所有以该数字开头的金额及其页码和上下文，回到原文逐项核查，也可导出 CSV 做进一步分析。</li>
+            </ol>
+          </section>
+
+          <section id="methods" aria-labelledby="methods-title">
+            <h3 id="methods-title">检验方法与判定标准</h3>
+            <dl class="defs">
+              <dt>首位数字检验</dt>
+              <dd>统计每个金额第一位有效数字（1–9）的频率，是最基础的整体性检验。</dd>
+              <dt>第二位数字检验</dt>
+              <dd>统计第二位有效数字（0–9）。期望分布较平缓，偏差常反映凑整、四舍五入或刻意调整。</dd>
+              <dt>前两位数字检验</dt>
+              <dd>统计前两位数字（10–99），是法务会计专家 Mark Nigrini 推荐的最有效检验，能定位到被“偏爱”的具体数字组合，例如刻意压在审批权限（如 50,000 元）之下的 4,8xx、4,9xx 类金额。</dd>
+              <dt>MAD（平均绝对偏差）</dt>
+              <dd>各数字实际比例与期望比例之差的绝对值的平均数，是本工具的主要判断依据，不受样本量大小的直接影响。</dd>
+              <dt>卡方检验与 Z 检验</dt>
+              <dd>卡方检验判断整体偏离是否超出随机误差；逐位 Z 检验（含连续性校正）找出具体哪一位显著偏多或偏少。样本量很大时卡方检验几乎总会显著，因此仅作辅助参考。</dd>
+            </dl>
+
+            <div class="table-wrap">
+              <table class="data-table ref-table" id="mad-table">
+                <caption>表 3：Nigrini (2012) MAD 符合度判定标准</caption>
+                <thead>
+                  <tr><th scope="col">检验</th><th scope="col">高度符合</th><th scope="col">可接受的符合</th><th scope="col">勉强符合</th><th scope="col">不符合</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">首位数字</th><td>0.000–0.006</td><td>0.006–0.012</td><td>0.012–0.015</td><td>&gt; 0.015</td></tr>
+                  <tr><th scope="row">第二位数字</th><td>0.000–0.008</td><td>0.008–0.010</td><td>0.010–0.012</td><td>&gt; 0.012</td></tr>
+                  <tr><th scope="row">前两位数字</th><td>0.0000–0.0012</td><td>0.0012–0.0018</td><td>0.0018–0.0022</td><td>&gt; 0.0022</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              Nigrini 的阈值针对大样本制定。样本只有一两千个时，即使数据完全符合本福特定律，前两位数字检验的 MAD
+              也可能仅因随机波动就接近 0.0022。为避免误报，本工具会同时计算“随机波动参考 MAD”，
+              只有当 MAD 超过阈值<strong>且</strong>卡方检验在 1% 水平上显著时，才判定为真正的偏离。
+            </p>
+          </section>
+
+          <section id="applicable" aria-labelledby="applicable-title">
+            <h3 id="applicable-title">哪些数据适用本福特定律</h3>
+            <div class="two-col">
+              <div>
+                <h4>✅ 通常适用</h4>
+                <ul>
+                  <li>财务报表金额：收入、成本、费用、资产、负债</li>
+                  <li>应收应付明细、总账与明细账、费用报销记录</li>
+                  <li>销售与采购发票金额、银行流水</li>
+                  <li>纳税申报数据、政府统计数据</li>
+                  <li>人口、河流面积、股票成交额等自然或经济数据</li>
+                </ul>
+              </div>
+              <div>
+                <h4>❌ 通常不适用</h4>
+                <ul>
+                  <li>有上下限的数据：如单价固定的商品、工资区间、年龄</li>
+                  <li>人为编号：发票号、身份证号、电话、股票代码</li>
+                  <li>百分比、比率、年份、日期</li>
+                  <li>样本量过小（少于 100 个）或数量级跨度很小的数据</li>
+                  <li>有心理定价的数据：如 99 元、199 元这类商品价格</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section id="history" aria-labelledby="history-title">
+            <h3 id="history-title">历史与经典应用</h3>
+            <ul class="timeline">
+              <li><strong>1881 年</strong>：天文学家西蒙·纽科姆（Simon Newcomb）发现对数表中以 1 开头的页面比以 9 开头的页面磨损得更厉害，首次描述了这一现象。</li>
+              <li><strong>1938 年</strong>：物理学家弗兰克·本福特（Frank Benford）分析了来自 20 类数据源的 20,229 个数字，验证了这一规律，定律因此以他命名。</li>
+              <li><strong>1995 年</strong>：数学家 Theodore Hill 从概率论上解释了为什么从多种不同分布中随机抽取的数据会趋于服从这一规律。</li>
+              <li><strong>1990 年代起</strong>：Mark Nigrini 将本福特定律系统地应用于税务稽查和审计，提出首位、第二位、前两位数字检验和 MAD 判定标准，成为法务会计领域的通行方法。</li>
+              <li><strong>2011 年</strong>：Rauch 等学者用本福特定律分析欧盟成员国上报的宏观经济数据，发现希腊数据的偏离程度在各国中最大，与其后被揭露的财政数据问题相吻合。</li>
+            </ul>
+          </section>
+
+          <section id="faq" aria-labelledby="faq-title">
+            <h3 id="faq-title">常见问题</h3>
+            <div class="faq" id="faq-list">
+              <details class="faq-item" open>
+                <summary>本福特定律能证明财报造假吗？</summary>
+                <div class="faq-a">不能。本福特定律检验只是一种筛查手段：偏离不等于造假，符合也不代表没有问题。数据本身的特点（如数值范围受限、样本过小）也会导致偏离。检验结果应作为进一步审计和核查的线索，需要结合原始凭证、业务实质和其他分析程序判断。</div>
+              </details>
+              <details class="faq-item">
+                <summary>做本福特定律检验需要多少个数字？</summary>
+                <div class="faq-a">一般至少需要 100 个以上的有效数字，最好超过 500 个；前两位数字检验最好超过 1,000 个。一份上市公司年报的财务报表及附注部分通常包含数千个金额，足够进行检验。</div>
+              </details>
+              <details class="faq-item">
+                <summary>为什么要排除年份、日期、百分比和页码？</summary>
+                <div class="faq-a">这些数字不是自然形成的金额：年份集中在 19xx 和 20xx，页码和附注编号是顺序编号，百分比有固定范围。它们不服从本福特定律，混入后会污染检验结果，因此本工具默认将其排除，并列出每一类被排除的数量。</div>
+              </details>
+              <details class="faq-item">
+                <summary>上传的 PDF 文件安全吗？</summary>
+                <div class="faq-a">安全。本工具是纯前端应用，PDF 使用 PDF.js 在你的浏览器中本地解析和计算，文件内容不会上传到任何服务器，适合分析未公开的报表和审计资料。</div>
+              </details>
+              <details class="faq-item">
+                <summary>扫描版 PDF 可以检测吗？</summary>
+                <div class="faq-a">扫描版 PDF 的内容是图片，没有可提取的文字层。请先用 OCR 工具（如 Adobe Acrobat、WPS 或其他 OCR 软件）将其转换为可搜索的 PDF，再上传分析。工具检测到扫描件时会给出提示。</div>
+              </details>
+              <details class="faq-item">
+                <summary>MAD 和卡方检验的结论不一致怎么办？</summary>
+                <div class="faq-a">以 MAD 为主。卡方检验对样本量非常敏感：样本很大时，微小偏差也会“显著”；样本较小时，MAD 又可能因随机波动超过阈值。本工具综合两者：MAD 超过阈值且卡方在 1% 水平上显著才判定为偏离，否则提示该偏离可能只是抽样误差。</div>
+              </details>
+              <details class="faq-item">
+                <summary>支持英文财报和其他格式的数据吗？</summary>
+                <div class="faq-a">支持。工具可识别中英文 PDF 中的千分位金额（如 1,234,567.89）、括号负数、全角数字以及 RMB、USD、HKD 等货币前缀。Excel 或网页中的数据可以复制后用“粘贴文本”功能分析。</div>
+              </details>
+              <details class="faq-item">
+                <summary>这个工具收费吗？</summary>
+                <div class="faq-a">完全免费，无需注册登录，没有文件大小或次数限制（受浏览器内存限制，数百页的年报通常可在几秒到几十秒内解析完成）。</div>
+              </details>
+            </div>
+          </section>
+
+          <section id="references" aria-labelledby="ref-title">
+            <h3 id="ref-title">参考文献</h3>
+            <ol class="refs small">
+              <li>Newcomb, S. (1881). Note on the frequency of use of the different digits in natural numbers. <cite>American Journal of Mathematics</cite>, 4(1), 39–40.</li>
+              <li>Benford, F. (1938). The law of anomalous numbers. <cite>Proceedings of the American Philosophical Society</cite>, 78(4), 551–572.</li>
+              <li>Hill, T. P. (1995). A statistical derivation of the significant-digit law. <cite>Statistical Science</cite>, 10(4), 354–363.</li>
+              <li>Nigrini, M. J. (2012). <cite>Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection</cite>. Wiley.</li>
+              <li>Rauch, B., Göttsche, M., Brähler, G., &amp; Engel, S. (2011). Fact and fiction in EU-governmental economic data. <cite>German Economic Review</cite>, 12(3), 243–255.</li>
+            </ol>
+          </section>
+
+          <section id="english" lang="en" aria-labelledby="en-title">
+            <h3 id="en-title">In English: Benford's Law Checker for PDF financial statements</h3>
+            <p class="small">
+              A free, privacy-first online tool that extracts numbers from PDF annual reports and financial statements in your browser
+              (nothing is uploaded) and runs Benford's Law first-digit, second-digit and first-two-digits tests. It reports the
+              mean absolute deviation (MAD) with Nigrini's conformity ranges, chi-square, Kolmogorov–Smirnov and per-digit Z
+              statistics, and lets you click any digit to list the matching amounts with page numbers and context. Years, dates,
+              percentages, page numbers and note references are excluded automatically.
+            </p>
+          </section>
+        </article>
+      </main>
+
+      <footer class="site-footer small muted">
         <p>
-          本福特定律（Benford's Law，又称首位数定律）指出：在许多自然形成、跨越多个数量级的数据集中，
-          首位数字为 1 的比例约为 30.1%，为 2 的约 17.6%……为 9 的仅约 4.6%，即 P(d) = log₁₀(1 + 1/d)。
-          财务数据（收入、费用、资产等金额）通常符合这一规律，而人为编造的数字往往分布得过于“均匀”。
+          本福特定律检查器 · 免费开源的本福特定律在线检测工具 ·
+          <a href="https://github.com/miragefern/ben" rel="noopener">源代码</a> ·
+          <a href="llms.txt">llms.txt</a>
         </p>
-        <ul>
-          <li><b>首位数字检验</b>：最基础的检验，用于整体判断。</li>
-          <li><b>第二位数字检验</b>：期望分布更平缓（0 约 12.0%，9 约 8.5%），可发现舍入、凑整等行为。</li>
-          <li><b>前两位数字检验</b>：Nigrini 推荐的最有效检验，能定位到具体被“偏爱”的数字组合，如刻意压在某个审批阈值之下的金额。</li>
-          <li><b>MAD（平均绝对偏差）</b>：采用 Nigrini (2012) 的符合度分级，是主要判断依据。样本量很大时卡方检验几乎总是显著，因此仅作参考。</li>
-        </ul>
-        <p class="muted small">
-          ⚠️ 局限性：偏离本福特定律不等于造假，符合也不代表没有问题。数值范围受限的数据（如单价、工资、编号）、
-          样本量过小或数据被人为截断时，本来就不服从该定律。检验结果只能作为进一步审计和核查的线索，不能作为结论。
-        </p>
-      </section>
+        <p>检验结果仅供参考，不构成审计意见或投资建议。</p>
+      </footer>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
