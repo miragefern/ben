@@ -21,6 +21,18 @@ import {
 } from './extract';
 import { renderChart } from './chart';
 import { generateDemo } from './demo';
+import { renderShareCard, STATUS_COLORS } from './card';
+import { renderSharePanel } from './shareui';
+import {
+  encodeShare,
+  decodeShare,
+  shareText,
+  challengeShareText,
+  cleanTitle,
+  RISK_LABELS,
+  topSpikes,
+} from './share';
+import { evaluateChallenge, displayProbability, CHALLENGE_MIN } from './challenge';
 
 // ---------------------------------------------------------------------------
 // 状态
@@ -38,6 +50,9 @@ const state = {
   activeTest: 'first' as TestKind,
   selectedDigit: null as number | null,
   numbersShown: 200,
+  /** 正在查看他人分享的结果（只有统计数据，没有原始数字） */
+  shared: false,
+  shareTitle: '',
 };
 
 const TEST_DESC: Record<TestKind, string> = {
@@ -76,6 +91,21 @@ function downloadCsv(filename: string, rows: (string | number)[][]): void {
   a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** 当前页面的基础网址（不含 # 片段），在任何部署地址下都适用 */
+function siteUrl(): string {
+  return `${location.origin}${location.pathname}`;
+}
+
+function siteLabel(): string {
+  return `${location.host}${location.pathname}`.replace(/\/(index\.html)?$/, '');
+}
+
+function setLocalOnly(visible: boolean): void {
+  document.querySelectorAll<HTMLElement>('.local-only').forEach((el) => (el.hidden = !visible));
+  $('options-card').hidden = !visible;
+  $('shared-banner').hidden = visible;
 }
 
 function baseName(): string {
@@ -117,6 +147,9 @@ function analyze(): void {
   };
   state.selectedDigit = null;
   state.numbersShown = 200;
+  state.shared = false;
+  if (location.hash.includes('r=')) history.replaceState(null, '', siteUrl());
+  setLocalOnly(true);
   $('results').hidden = false;
   renderAll();
 }
@@ -125,9 +158,12 @@ function renderAll(): void {
   renderVerdict();
   renderTiles();
   renderTest();
-  renderNumbers();
-  renderDuplicates();
-  renderExcluded();
+  if (!state.shared) {
+    renderNumbers();
+    renderDuplicates();
+    renderExcluded();
+  }
+  renderShare();
 }
 
 function renderVerdict(): void {
@@ -143,7 +179,7 @@ function renderVerdict(): void {
   el.innerHTML = `
     <div class="verdict-head">
       <span class="status-pill status-${v.level}">${icon} ${label}</span>
-      <span class="muted small">${escapeHtml(state.source!.name)}</span>
+      <span class="muted small">${escapeHtml(state.source!.name)}${state.shared ? '（分享的结果）' : ''}</span>
     </div>
     <h2>${v.title}</h2>
     ${scanned}
@@ -157,13 +193,22 @@ function madNote(r: TestResult): string {
 }
 
 function renderTiles(): void {
-  const ex = state.extract!;
   const r = state.results!;
-  const excludedTotal = Object.values(ex.excluded).reduce((a, b) => a + b, 0);
   const tile = (label: string, value: string, note = '') =>
     `<div class="tile"><div class="tile-label">${label}</div><div class="tile-value">${value}</div>${
       note ? `<div class="tile-note">${note}</div>` : ''
     }</div>`;
+  if (state.shared || !state.extract) {
+    $('tiles').innerHTML = [
+      tile('参与检验的数字', intFmt(r.first.n)),
+      tile('首位数字 MAD', r.first.mad.toFixed(4), madNote(r.first)),
+      tile('第二位 MAD', r.second.mad.toFixed(4), madNote(r.second)),
+      tile('前两位 MAD', r.firstTwo.mad.toFixed(4), madNote(r.firstTwo)),
+    ].join('');
+    return;
+  }
+  const ex = state.extract;
+  const excludedTotal = Object.values(ex.excluded).reduce((a, b) => a + b, 0);
   $('tiles').innerHTML = [
     tile('参与检验的数字', intFmt(ex.numbers.length)),
     tile('已排除', intFmt(excludedTotal), `共识别 ${intFmt(ex.totalCandidates)} 个`),
@@ -179,6 +224,7 @@ function renderTest(): void {
 
   renderChart($('chart'), result, {
     selected: state.selectedDigit,
+    selectable: !state.shared,
     onSelect: (d) => {
       state.selectedDigit = d;
       state.numbersShown = 200;
@@ -283,10 +329,153 @@ function renderExcluded(): void {
 }
 
 // ---------------------------------------------------------------------------
+// 分享
+
+const PILL_COLORS = {
+  insufficient: STATUS_COLORS.neutral,
+  low: STATUS_COLORS.good,
+  medium: STATUS_COLORS.warning,
+  high: STATUS_COLORS.critical,
+};
+
+function renderShare(): void {
+  const results = state.results!;
+  const titleInput = $<HTMLInputElement>('share-title');
+  if (document.activeElement !== titleInput) titleInput.value = state.shareTitle;
+  const title = cleanTitle(state.shareTitle);
+  const url = `${siteUrl()}#${encodeShare(title, results)}`;
+  const v = overallVerdict(results);
+  const spikes = topSpikes(results);
+  renderSharePanel($('share-panel'), {
+    url,
+    title: `${title || '财报'}的本福特定律检测结果`,
+    text: shareText(title, results, url),
+    fileName: `${title || 'benford'}-本福特检测.png`,
+    card: () =>
+      renderShareCard({
+        eyebrow: '本福特定律检测报告',
+        title: title || '财报数字检测结果',
+        pill: { text: RISK_LABELS[v.level], color: PILL_COLORS[v.level] },
+        headline:
+          v.level === 'high' && spikes.length ? `${v.title}；${spikes.join('、')} 开头的金额异常偏多` : v.title,
+        first: results.first,
+        stats: [
+          { label: '参与检验的数字', value: intFmt(results.first.n) },
+          { label: '首位数字 MAD', value: results.first.mad.toFixed(4) },
+          { label: '前两位 MAD', value: results.firstTwo.mad.toFixed(4) },
+        ],
+        qrUrl: siteUrl(),
+        qrCaption: '扫码检测你自己的财报',
+        siteLabel: siteLabel(),
+      }),
+  });
+}
+
+/** 打开他人分享的链接：根据链接中的统计数据重建结果 */
+function loadSharedFromHash(): boolean {
+  const shared = decodeShare(location.hash);
+  if (!shared) return false;
+  state.shared = true;
+  state.shareTitle = shared.title;
+  state.source = { name: shared.title || '他人分享的检测结果', pages: [], likelyScanned: false };
+  state.extract = null;
+  state.results = shared.results;
+  state.selectedDigit = null;
+  setLocalOnly(false);
+  $('results').hidden = false;
+  document.title = `${shared.title ? `《${shared.title}》` : ''}本福特定律检测结果 - 本福特定律检查器`;
+  renderAll();
+  $('results').scrollIntoView({ block: 'start' });
+  return true;
+}
+
+function exitShared(): void {
+  state.shared = false;
+  state.results = null;
+  state.source = null;
+  history.replaceState(null, '', siteUrl());
+  $('results').hidden = true;
+  setLocalOnly(true);
+  $('input-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ---------------------------------------------------------------------------
+// 小挑战：你能骗过本福特定律吗？
+
+function countChallengeNumbers(): number {
+  return evaluateChallenge($<HTMLTextAreaElement>('challenge-input').value).n;
+}
+
+function updateChallengeCount(): void {
+  const n = countChallengeNumbers();
+  const left = CHALLENGE_MIN - n;
+  $('challenge-count').textContent = left > 0 ? `已输入 ${n} 个数字，还差 ${left} 个` : `已输入 ${n} 个数字 ✓`;
+}
+
+function runChallenge(): void {
+  const r = evaluateChallenge($<HTMLTextAreaElement>('challenge-input').value);
+  const box = $('challenge-result');
+  if (r.tooFew) {
+    box.hidden = false;
+    box.innerHTML = `<p class="error">至少需要 ${CHALLENGE_MIN} 个数字，目前只识别到 ${r.n} 个。</p>`;
+    return;
+  }
+  const prob = displayProbability(r.realProbability);
+  const ones = pct(r.onesShare, 1);
+  const fav = r.favoriteDigit
+    ? `以 ${r.favoriteDigit} 开头的数字明显偏多，这是编数字时常见的“偏爱”。`
+    : '';
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="challenge-verdict ${r.caught ? 'caught' : 'passed'}">
+      <span class="status-pill ${r.caught ? 'status-high' : 'status-low'}">${r.caught ? '🔍 被识破了' : '🎉 骗过了'}</span>
+      <div class="challenge-prob"><span class="prob-value">${prob}%</span><span class="muted">像真实数据的概率</span></div>
+    </div>
+    <p>你的 ${r.n} 个数字中，以 1 开头的占 <b>${ones}</b>，而真实的财务数据约为 <b>30.1%</b>。${fav}
+    ${r.caught ? '人凭感觉编数字时，往往让各个数字出现得过于均匀。' : '不错！不过样本少时也可能是运气，试试再多编一些？'}</p>
+    <div class="legend">
+      <span><span class="swatch swatch-bar"></span>你编的数字</span>
+      <span><span class="swatch swatch-line"></span>本福特期望分布</span>
+    </div>
+    <div class="chart" id="challenge-chart"></div>
+    <p class="muted small">判定方法：比较你的首位数字分布更像本福特分布还是均匀分布（似然比）。仅为趣味演示。</p>
+    <h3 class="share-heading">晒一晒，看朋友能不能骗过它</h3>
+    <div id="challenge-share"></div>`;
+  renderChart($('challenge-chart'), r.first, { selected: null, selectable: false, onSelect: () => {} });
+
+  const url = `${siteUrl()}#challenge`;
+  renderSharePanel($('challenge-share'), {
+    url,
+    title: '你能骗过本福特定律吗？',
+    text: challengeShareText({ n: r.n, caught: r.caught }, url),
+    fileName: 'benford-挑战结果.png',
+    card: () =>
+      renderShareCard({
+        eyebrow: '本福特定律挑战',
+        title: `我凭感觉编了 ${r.n} 个“财报数字”`,
+        pill: r.caught
+          ? { text: '被本福特定律识破了', color: STATUS_COLORS.critical }
+          : { text: '骗过了本福特定律', color: STATUS_COLORS.good },
+        headline: `以 1 开头的数字占 ${ones}，真实财务数据约为 30.1%`,
+        first: r.first,
+        stats: [
+          { label: '编造的数字', value: String(r.n) },
+          { label: '像真实数据的概率', value: `${prob}%` },
+          { label: '1 开头占比', value: ones },
+        ],
+        qrUrl: url,
+        qrCaption: '扫码挑战：你能骗过它吗？',
+        siteLabel: siteLabel(),
+      }),
+  });
+}
+
+// ---------------------------------------------------------------------------
 // 数据源
 
 function loadSource(source: Source): void {
   state.source = source;
+  state.shareTitle = source.name.startsWith('示例') ? source.name : source.name.replace(/\.[^.]+$/, '');
   showError(null);
   analyze();
   $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -448,8 +637,24 @@ $('export-digits').addEventListener('click', () => {
   downloadCsv(`${baseName()}-本福特检验.csv`, rows);
 });
 
+$('share-title').addEventListener('input', (e) => {
+  state.shareTitle = (e.target as HTMLInputElement).value;
+  if (state.results) renderShare();
+});
+
+$('shared-exit').addEventListener('click', exitShared);
+
+$('challenge-input').addEventListener('input', updateChallengeCount);
+$('challenge-go').addEventListener('click', runChallenge);
+
+window.addEventListener('hashchange', () => loadSharedFromHash());
+loadSharedFromHash();
+
 let resizeTimer = 0;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
-  resizeTimer = window.setTimeout(() => state.results && renderTest(), 150);
+  resizeTimer = window.setTimeout(() => {
+    if (state.results) renderTest();
+    if (!$('challenge-result').hidden && countChallengeNumbers() >= CHALLENGE_MIN) runChallenge();
+  }, 150);
 });

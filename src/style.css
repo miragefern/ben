@@ -235,9 +235,13 @@ textarea {
   background: var(--accent-wash);
 }
 .btn.primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  /* 比图表蓝深一级，保证白字对比度 ≥ 4.5:1（浅色、深色模式通用） */
+  background: #1b64be;
+  border-color: #1b64be;
   color: #fff;
+}
+.btn.primary:hover {
+  background: #1757ac;
 }
 .btn.small {
   font-size: 13px;
@@ -633,6 +637,8 @@ textarea {
 @media print {
   #input-card,
   #options-card,
+  #share-card,
+  #challenge,
   .btn,
   .tabs.compact {
     display: none !important;
@@ -779,6 +785,135 @@ a {
   margin: 4px 0;
 }
 
+/* ------------------------------------------------------------------ */
+/* 分享 */
+
+.shared-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: var(--accent-wash);
+  border-color: transparent;
+}
+.shared-banner p {
+  margin: 0;
+  flex: 1 1 320px;
+}
+.share-title-row {
+  margin: 4px 0 4px;
+}
+.share-title-row span {
+  white-space: nowrap;
+}
+.share-title-row input {
+  width: min(360px, 100%);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.share-layout {
+  display: grid;
+  grid-template-columns: 216px 1fr;
+  gap: 20px;
+  align-items: start;
+  margin-top: 12px;
+}
+.share-preview {
+  width: 216px;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--border), 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+.share-text {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--page);
+  font-size: 14px;
+  min-width: 0;
+}
+.share-text p {
+  margin: 0 0 4px;
+  white-space: pre-wrap;
+}
+.share-link {
+  display: block;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.share-side {
+  min-width: 0;
+}
+.wechat-qr {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+.wechat-qr svg {
+  width: 180px;
+  height: 180px;
+  flex: none;
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px;
+}
+.wechat-qr p {
+  margin: 0;
+}
+.social-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.social {
+  font-size: 13px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  text-decoration: none;
+  color: var(--text);
+  background: var(--page);
+}
+.social:hover {
+  background: var(--accent-wash);
+}
+
+/* 小挑战 */
+.challenge textarea {
+  margin-top: 4px;
+}
+.challenge-actions {
+  align-items: center;
+}
+.challenge-verdict {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.challenge-prob {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.prob-value {
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.share-heading {
+  font-size: 16px;
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--grid);
+}
+
 @media (max-width: 600px) {
   .page {
     padding: 20px 14px 48px;
@@ -791,5 +926,12 @@ a {
   }
   .dropzone {
     padding: 24px 12px;
+  }
+  .share-layout {
+    grid-template-columns: 1fr;
+  }
+  .share-preview {
+    width: 60%;
+    justify-self: center;
   }
 }

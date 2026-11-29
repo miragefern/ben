@@ -39,6 +39,8 @@ function barPath(x: number, y: number, w: number, h: number, r: number): string 
 
 export interface ChartOptions {
   selected: number | null;
+  /** 是否可以点击柱子筛选数字（分享结果、挑战中不可用） */
+  selectable?: boolean;
   onSelect: (digit: number | null) => void;
 }
 
@@ -132,14 +134,14 @@ export function renderChart(container: HTMLElement, result: TestResult, opts: Ch
       width: band,
       height: plotH,
       class: 'hit',
-      tabindex: dense ? -1 : 0,
+      tabindex: dense || opts.selectable === false ? -1 : 0,
       'aria-label': tooltipText(r),
     }, hover);
     const show = () => {
       guide.setAttribute('x1', String(cx(i)));
       guide.setAttribute('x2', String(cx(i)));
       guide.setAttribute('visibility', 'visible');
-      tooltip.innerHTML = tooltipHtml(r);
+      tooltip.innerHTML = tooltipHtml(r, opts.selectable !== false);
       tooltip.hidden = false;
       const left = Math.min(Math.max(cx(i) - 90, 0), width - 190);
       tooltip.style.left = `${left}px`;
@@ -153,6 +155,10 @@ export function renderChart(container: HTMLElement, result: TestResult, opts: Ch
     hit.addEventListener('focus', show);
     hit.addEventListener('mouseleave', hide);
     hit.addEventListener('blur', hide);
+    if (opts.selectable === false) {
+      hit.style.cursor = 'default';
+      return;
+    }
     const toggle = () => opts.onSelect(opts.selected === r.digit ? null : r.digit);
     hit.addEventListener('click', toggle);
     hit.addEventListener('keydown', (e) => {
@@ -171,12 +177,12 @@ function tooltipText(r: DigitRow): string {
   return `数字 ${r.digit}：实际 ${pct(r.actual, 2)}，期望 ${pct(r.expected, 2)}，Z = ${r.z.toFixed(2)}`;
 }
 
-function tooltipHtml(r: DigitRow): string {
+function tooltipHtml(r: DigitRow, selectable: boolean): string {
   const sig =
     r.significance === 2 ? '⚠ 1% 水平显著偏离' : r.significance === 1 ? '△ 5% 水平显著偏离' : '偏离不显著';
   return `<div class="tt-title">数字 ${r.digit}</div>
     <div class="tt-row"><span class="key key-actual"></span>实际 <b>${pct(r.actual, 2)}</b>（${r.count} 个）</div>
     <div class="tt-row"><span class="key key-expected"></span>期望 <b>${pct(r.expected, 2)}</b></div>
     <div class="tt-row tt-muted">Z = ${r.z.toFixed(2)} · ${sig}</div>
-    <div class="tt-row tt-muted">点击查看对应数字</div>`;
+    ${selectable ? '<div class="tt-row tt-muted">点击查看对应数字</div>' : ''}`;
 }

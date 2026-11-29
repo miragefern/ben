@@ -125,6 +125,7 @@
           <a href="#applicable">适用范围</a>
           <a href="#history">历史与案例</a>
           <a href="#faq">常见问题</a>
+          <a href="#challenge">🎯 小挑战</a>
         </nav>
       </header>
 
@@ -196,6 +197,14 @@
         </section>
 
         <section id="results" aria-label="检验结果" hidden>
+          <div class="card shared-banner" id="shared-banner" hidden>
+            <p>
+              👋 这是别人分享给你的本福特定律检测结果。链接中只包含数字分布的统计数据，不含原始文件和具体金额。
+              <span class="muted small">统计筛查结果仅供参考，不代表存在造假。</span>
+            </p>
+            <button class="btn primary" id="shared-exit">检测我自己的 PDF →</button>
+          </div>
+
           <div class="card verdict" id="verdict" aria-live="polite"></div>
 
           <div class="tiles" id="tiles"></div>
@@ -223,7 +232,19 @@
             </details>
           </section>
 
-          <section class="card">
+          <section class="card share-card" id="share-card" aria-labelledby="share-heading">
+            <h2 id="share-heading">分享检测结果</h2>
+            <label class="opt share-title-row">
+              <span>分享标题</span>
+              <input type="text" id="share-title" maxlength="60" placeholder="例如：某公司 2024 年年报" />
+            </label>
+            <p class="muted small">
+              🔒 分享链接和图片只包含数字分布的统计结果，不含 PDF 文件、具体金额或上下文。标题默认取文件名，可以修改或清空。
+            </p>
+            <div id="share-panel"></div>
+          </section>
+
+          <section class="card local-only">
             <div class="card-head">
               <h2 id="numbers-title">提取到的数字</h2>
               <div class="btn-row">
@@ -237,16 +258,32 @@
             <button class="btn small" id="show-more" hidden>显示更多</button>
           </section>
 
-          <section class="card">
+          <section class="card local-only">
             <h2>重复出现最多的数值</h2>
             <p class="muted small">同一金额异常频繁地出现，可能是正常的合计/对比数，也可能是复制或编造数据的迹象。</p>
             <div class="table-wrap"><table class="data-table" id="dup-table"></table></div>
           </section>
 
-          <section class="card">
+          <section class="card local-only">
             <h2>排除明细</h2>
             <div id="excluded"></div>
           </section>
+        </section>
+
+        <section class="card challenge" id="challenge" aria-labelledby="challenge-title">
+          <h2 id="challenge-title">🎯 小挑战：你能编出骗过本福特定律的“假账”吗？</h2>
+          <p>
+            手边没有 PDF？来试试：凭感觉编至少 30 个看起来像财报金额的数字（例如 3,862.50、71,204、455.8），
+            用空格、逗号或换行分隔。看看本福特定律能不能识破你。
+          </p>
+          <label for="challenge-input" class="visually-hidden">输入你编的数字</label>
+          <textarea id="challenge-input" rows="5" placeholder="3,862.50  71,204  455.8  9,310  …"></textarea>
+          <div class="btn-row challenge-actions">
+            <button class="btn primary" id="challenge-go">看看能不能骗过它</button>
+            <span id="challenge-count" class="muted small" aria-live="polite">已输入 0 个数字，还差 30 个</span>
+          </div>
+          <p class="muted small">规则：不要复制真实数据，也不要用随机数生成器，全凭手打。数字只在你的浏览器中计算。</p>
+          <div id="challenge-result" aria-live="polite" hidden></div>
         </section>
 
         <article class="card guide" id="guide" aria-labelledby="guide-title">
@@ -409,6 +446,10 @@
               <details class="faq-item">
                 <summary>支持英文财报和其他格式的数据吗？</summary>
                 <div class="faq-a">支持。工具可识别中英文 PDF 中的千分位金额（如 1,234,567.89）、括号负数、全角数字以及 RMB、USD、HKD 等货币前缀。Excel 或网页中的数据可以复制后用“粘贴文本”功能分析。</div>
+              </details>
+              <details class="faq-item">
+                <summary>分享检测结果会泄露我的文件吗？</summary>
+                <div class="faq-a">不会。分享链接和分享图只包含各个数字出现次数的统计结果（例如以 1 开头的有多少个），不包含 PDF 文件、具体金额或上下文，统计数据放在链接的 # 片段中，不会发送给服务器。分享标题默认取文件名，可以在分享前修改或清空。</div>
               </details>
               <details class="faq-item">
                 <summary>这个工具收费吗？</summary>

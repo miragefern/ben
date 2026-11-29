@@ -123,16 +123,24 @@ export function zStatistic(actual: number, expected: number, n: number): number 
   return numerator / Math.sqrt((expected * (1 - expected)) / n);
 }
 
-export function runTest(kind: TestKind, sigDigits: string[]): TestResult {
-  const digits = digitRange(kind);
-  const counts = new Map<number, number>(digits.map((d) => [d, 0]));
-  let n = 0;
+export function countDigits(kind: TestKind, sigDigits: string[]): Map<number, number> {
+  const counts = new Map<number, number>(digitRange(kind).map((d) => [d, 0]));
   for (const s of sigDigits) {
     const d = digitFor(kind, s);
-    if (d === null) continue;
-    counts.set(d, (counts.get(d) ?? 0) + 1);
-    n++;
+    if (d !== null) counts.set(d, (counts.get(d) ?? 0) + 1);
   }
+  return counts;
+}
+
+export function runTest(kind: TestKind, sigDigits: string[]): TestResult {
+  return runTestFromCounts(kind, countDigits(kind, sigDigits));
+}
+
+/** 根据各数字的出现次数计算检验结果（分享链接只携带次数，用它重建结果） */
+export function runTestFromCounts(kind: TestKind, counts: Map<number, number>): TestResult {
+  const digits = digitRange(kind);
+  let n = 0;
+  for (const d of digits) n += counts.get(d) ?? 0;
 
   let chiSquare = 0;
   let madSum = 0;
