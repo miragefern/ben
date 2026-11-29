@@ -53,6 +53,7 @@ export type ExcludeReason =
   | 'notAmount'
   | 'code'
   | 'ordinal'
+  | 'url'
   | 'duplicate';
 
 export function excludeLabel(reason: ExcludeReason): string {
@@ -89,14 +90,29 @@ const NUMBER_RE = /(?<![\d.,])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d
 
 const CURRENCY_PREFIX = /(?:RMB|CNY|USD|HKD|EUR|GBP|JPY|SGD)$/;
 const UNIT_SUFFIX = /^(?:k|m|mn|bn|b|million|billion|thousand)(?![a-z])/i;
-const ORDINAL_BEFORE = /(?:第|#|\b(?:page|p\.|pp\.|note|notes|item|section|chapter|part|no\.))\s*$/i;
+// 附注引用：附注 15、附注五、15、附注七(23)、注释 8
+const ORDINAL_BEFORE =
+  /(?:第|#|(?:附注|注释)[一二三四五六七八九十]*\s*[、.．,，]?\s*[（(]?|\b(?:page|p\.|pp\.|note|notes|item|section|chapter|part|no\.))\s*$/i;
+// 后面跟着“、”且不是金额列表（15、应收账款 是附注标题序号；1,234、5,678 是金额列表）
 const ORDINAL_AFTER =
-  /^\s*(?:页|章|节|条|项|款|号|名|届|次|期|季度|个月|天|日|周|年|(?:months?|years?|weeks?|days?|employees?|times)\b)/i;
+  /^\s*(?:页|章|节|条|项|款|号|名|届|次|期|季度|个月|天|日|周|年|、(?!\s*\d)|(?:months?|years?|weeks?|days?|employees?|times)\b)/i;
 const PERCENT_AFTER = /^\s*(?:%|‰|个百分点|百分点|bps?\b|per\s?cent\b|percentage points?\b)/i;
 
 /** 统一全角字符与特殊负号，方便后续正则处理 */
 export function normalizeText(text: string): string {
   return text.normalize('NFKC').replace(/[−‒–—]/g, '-');
+}
+
+const URL_PATTERNS: RegExp[] = [
+  /\b(?:https?|ftp):\/\/[^\s<>"'）)\]】，。]+/gi,
+  /\bwww\.[^\s<>"'）)\]】，。]+/gi,
+  /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,
+];
+
+function maskUrls(text: string): string {
+  let masked = text;
+  for (const re of URL_PATTERNS) masked = masked.replace(re, (m) => ' '.repeat(m.length));
+  return masked;
 }
 
 function maskDates(text: string): string {
@@ -122,6 +138,7 @@ export function extractNumbers(pages: PageText[], opts: ExtractOptions = DEFAULT
     notAmount: 0,
     code: 0,
     ordinal: 0,
+    url: 0,
     duplicate: 0,
   };
   const numbers: ExtractedNumber[] = [];
@@ -135,16 +152,25 @@ export function extractNumbers(pages: PageText[], opts: ExtractOptions = DEFAULT
     const text = normalizeText(rawText);
     let scanText = text;
 
-    if (opts.excludeDates) {
-      scanText = maskDates(text);
-      // 统计被屏蔽掉的日期中的数字个数
-      for (const m of text.matchAll(NUMBER_RE)) {
+    // 统计某一步屏蔽掉的数字个数
+    const countMasked = (before: string, after: string, reason: ExcludeReason) => {
+      for (const m of before.matchAll(NUMBER_RE)) {
         const idx = m.index ?? 0;
-        if (scanText.slice(idx, idx + m[0].length).trim() === '') {
-          excluded.date++;
+        if (after.slice(idx, idx + m[0].length).trim() === '') {
+          excluded[reason]++;
           totalCandidates++;
         }
       }
+    };
+
+    // 网址和邮箱中的数字（如 …/2024/123456.pdf、ir2024@corp.com）一律不是数据
+    scanText = maskUrls(text);
+    countMasked(text, scanText, 'url');
+
+    if (opts.excludeDates) {
+      const withDates = maskDates(scanText);
+      countMasked(scanText, withDates, 'date');
+      scanText = withDates;
     }
 
     for (const m of scanText.matchAll(NUMBER_RE)) {

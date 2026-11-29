@@ -33,6 +33,7 @@ import {
   topSpikes,
 } from './share';
 import { evaluateChallenge, displayProbability, CHALLENGE_MIN } from './challenge';
+import { textKind, parseTextFile, textToLines, NotTextError } from './textfile';
 import { t, setLang, detectLang, fmtInt, joinList, getLang, type Lang } from './i18n';
 
 setLang(detectLang(document.documentElement.lang));
@@ -45,6 +46,20 @@ interface Source {
   pages: PageText[];
   likelyScanned: boolean;
   isSample?: boolean;
+  /** 定位单位：PDF 按页，TXT / Markdown / 粘贴文本按行 */
+  unit?: 'page' | 'line';
+  /** 总页数或总行数（文本文件的空行不会出现在 pages 中） */
+  unitCount?: number;
+  encoding?: string;
+}
+
+const isLineUnit = () => state.source?.unit === 'line';
+
+/** 页码范围选项的标签随定位单位变化（起始页 / 起始行） */
+function updateUnitLabels(): void {
+  const line = isLineUnit();
+  $('opt-from-label').textContent = t(line ? 'opt.fromLine' : 'opt.fromPage');
+  $('opt-to-label').textContent = t(line ? 'opt.toLine' : 'opt.toPage');
 }
 
 const state = {
@@ -209,7 +224,13 @@ function renderTiles(): void {
   $('tiles').innerHTML = [
     tile(t('tile.numbers'), intFmt(ex.numbers.length)),
     tile(t('tile.excluded'), intFmt(excludedTotal), t('tile.found', { n: intFmt(ex.totalCandidates) })),
-    tile(t('tile.pages'), intFmt(state.source!.pages.length)),
+    isLineUnit()
+      ? tile(
+          t('tile.lines'),
+          intFmt(state.source!.unitCount ?? state.source!.pages.length),
+          state.source!.encoding ? t('tile.encoding', { e: state.source!.encoding }) : '',
+        )
+      : tile(t('tile.pages'), intFmt(state.source!.unitCount ?? state.source!.pages.length)),
     tile(t('tile.firstMad'), r.first.mad.toFixed(4), madNote(r.first)),
     tile(t('tile.firstTwoMad'), r.firstTwo.mad.toFixed(4), madNote(r.firstTwo)),
   ].join('');
@@ -290,7 +311,7 @@ function renderNumbers(): void {
       : t('numbers.filtered', { test: testLabel(state.activeTest), d: state.selectedDigit, n: intFmt(list.length) });
   $('clear-filter').hidden = state.selectedDigit === null;
   $('numbers-table').innerHTML = `
-    <thead><tr><th>${t('th.page')}</th><th>${t('th.number')}</th><th>${t('th.context')}</th></tr></thead>
+    <thead><tr><th>${t(isLineUnit() ? 'th.line' : 'th.page')}</th><th>${t('th.number')}</th><th>${t('th.context')}</th></tr></thead>
     <tbody>${shown
       .map((n) => {
         const ctx = escapeHtml(n.context).replace('【', '<mark>').replace('】', '</mark>');
@@ -308,7 +329,7 @@ function renderDuplicates(): void {
   $('dup-table').innerHTML =
     dups.length === 0
       ? `<tbody><tr><td class="muted">${t('dups.none')}</td></tr></tbody>`
-      : `<thead><tr><th>${t('th.value')}</th><th>${t('th.times')}</th><th>${t('th.share')}</th><th>${t('th.pages')}</th></tr></thead>
+      : `<thead><tr><th>${t('th.value')}</th><th>${t('th.times')}</th><th>${t('th.share')}</th><th>${t(isLineUnit() ? 'th.lines' : 'th.pages')}</th></tr></thead>
         <tbody>${dups
           .map(
             (d) => `<tr><td class="num">${escapeHtml(d.raw)}</td><td>${d.count}</td><td>${pct(d.count / total)}</td>
@@ -473,6 +494,7 @@ function runChallenge(): void {
 
 function loadSource(source: Source): void {
   state.source = source;
+  updateUnitLabels();
   state.shareTitle = source.isSample ? source.name : source.name.replace(/\.[^.]+$/, '');
   showError(null);
   analyze();
@@ -480,6 +502,24 @@ function loadSource(source: Source): void {
 }
 
 async function handleFile(file: File): Promise<void> {
+  const kind = textKind(file.name, file.type);
+  if (kind) {
+    showError(null);
+    try {
+      const parsed = parseTextFile(await file.arrayBuffer(), kind);
+      loadSource({
+        name: file.name,
+        pages: parsed.units,
+        likelyScanned: false,
+        unit: 'line',
+        unitCount: parsed.lineCount,
+        encoding: parsed.encoding,
+      });
+    } catch (err) {
+      showError(err instanceof NotTextError ? t('err.binary') : t('err.parse', { msg: String(err) }));
+    }
+    return;
+  }
   if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
     showError(t('err.notPdf'));
     return;
@@ -500,7 +540,7 @@ async function handleFile(file: File): Promise<void> {
       text.textContent = t('progress.page', { done, total });
     });
     progress.hidden = true;
-    loadSource({ name: file.name, pages: res.pages, likelyScanned: res.likelyScanned });
+    loadSource({ name: file.name, pages: res.pages, likelyScanned: res.likelyScanned, unit: 'page' });
   } catch (err) {
     progress.hidden = true;
     const msg = err instanceof Error ? err.message : String(err);
@@ -569,7 +609,13 @@ $('text-analyze').addEventListener('click', () => {
     showError(t('err.emptyText'));
     return;
   }
-  loadSource({ name: t('src.pasted'), pages: [{ page: 1, text }], likelyScanned: false });
+  loadSource({
+    name: t('src.pasted'),
+    pages: textToLines(text, 'txt'),
+    likelyScanned: false,
+    unit: 'line',
+    unitCount: text.split(/\r\n|\r|\n/).length,
+  });
 });
 
 $('demo-natural').addEventListener('click', () =>
@@ -597,7 +643,9 @@ $('show-more').addEventListener('click', () => {
 $('export-numbers').addEventListener('click', () => {
   if (!state.extract) return;
   downloadCsv(t('csv.numbersFile', { t: baseName() }), [
-    t('csv.numbersHead').split('|'),
+    t('csv.numbersHead')
+      .split('|')
+      .map((h, i) => (i === 0 ? t(isLineUnit() ? 'th.line' : 'th.page') : h)),
     ...state.extract.numbers.map((n) => [
       n.page,
       n.raw,

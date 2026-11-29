@@ -39,6 +39,12 @@ describe('数字提取', () => {
     expect(r.numbers.map((n) => n.raw)).toEqual(['1,000']);
   });
 
+  it('排除中文附注引用与附注标题序号', () => {
+    const r = run('详见附注 15 附注五、23 附注七(31) 注释 12 说明\n15、应收账款 88,888.00\n合计 1,234、5,678');
+    expect(r.numbers.map((n) => n.raw)).toEqual(['88,888.00', '1,234', '5,678']);
+    expect(r.excluded.ordinal).toBe(5);
+  });
+
   it('排除型号和代码，但保留货币前缀', () => {
     expect(raws('5G 基站 ISO9001 代码 000001 RMB1,200 USD3,400')).toEqual(['1,200', '3,400']);
   });

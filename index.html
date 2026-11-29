@@ -88,6 +88,7 @@
             "dateModified": "%BUILD_DATE%",
             "featureList": [
               "PDF 文本本地解析，文件不上传",
+              "支持 TXT（自动识别 UTF-8 / GBK 编码）与 Markdown 文件，按行号定位",
               "首位数字检验（1–9）",
               "第二位数字检验（0–9）",
               "前两位数字检验（10–99）",
@@ -154,10 +155,10 @@
 
           <div data-input-panel="pdf">
             <label class="dropzone" id="dropzone">
-              <input type="file" id="file-input" accept="application/pdf,.pdf" hidden />
+              <input type="file" id="file-input" accept="application/pdf,.pdf,.txt,.md,.markdown,text/plain,text/markdown" hidden />
               <span class="dz-icon" aria-hidden="true">📄</span>
-              <span class="dz-main">点击选择或拖入 PDF 文件</span>
-              <span class="dz-hint">支持带文本层的 PDF；扫描件（图片）需先进行 OCR</span>
+              <span class="dz-main">点击选择或拖入 PDF、TXT 或 Markdown 文件</span>
+              <span class="dz-hint">PDF 需带文本层（扫描件请先 OCR）；TXT 自动识别 UTF-8 / GBK 编码，文本文件按行号定位</span>
             </label>
             <div class="progress" id="progress" hidden>
               <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
@@ -192,11 +193,11 @@
               <input type="number" id="opt-min" min="0" step="1" value="10" />
             </label>
             <label class="opt">
-              <span>起始页</span>
+              <span id="opt-from-label">起始页</span>
               <input type="number" id="opt-from" min="1" step="1" placeholder="全部" />
             </label>
             <label class="opt">
-              <span>结束页</span>
+              <span id="opt-to-label">结束页</span>
               <input type="number" id="opt-to" min="1" step="1" placeholder="全部" />
             </label>
             <label class="check"><input type="checkbox" id="opt-percent" checked /> 排除百分比</label>
@@ -254,7 +255,7 @@
               <input type="text" id="share-title" maxlength="60" placeholder="例如：某公司 2024 年年报" />
             </label>
             <p class="muted small">
-              🔒 分享链接和图片只包含数字分布的统计结果，不含 PDF 文件、具体金额或上下文。标题默认取文件名，可以修改或清空。
+              🔒 分享链接和图片只包含数字分布的统计结果，不含原始文件、具体金额或上下文。标题默认取文件名，可以修改或清空。
             </p>
             <div id="share-panel"></div>
           </section>
@@ -268,7 +269,7 @@
                 <button class="btn small" id="export-digits">导出检验结果 CSV</button>
               </div>
             </div>
-            <p class="muted small">点击上方图表中的柱子可以筛选以该数字开头的数字，方便回到 PDF 原文核查。</p>
+            <p class="muted small">点击上方图表中的柱子可以筛选以该数字开头的数字，方便回到原文核查（PDF 显示页码，TXT / Markdown 显示行号）。</p>
             <div class="table-wrap tall"><table class="data-table" id="numbers-table"></table></div>
             <button class="btn small" id="show-more" hidden>显示更多</button>
           </section>
@@ -459,8 +460,8 @@
                 <div class="faq-a">以 MAD 为主。卡方检验对样本量非常敏感：样本很大时，微小偏差也会“显著”；样本较小时，MAD 又可能因随机波动超过阈值。本工具综合两者：MAD 超过阈值且卡方在 1% 水平上显著才判定为偏离，否则提示该偏离可能只是抽样误差。</div>
               </details>
               <details class="faq-item">
-                <summary>支持英文财报和其他格式的数据吗？</summary>
-                <div class="faq-a">支持。工具可识别中英文 PDF 中的千分位金额（如 1,234,567.89）、括号负数、全角数字以及 RMB、USD、HKD 等货币前缀。Excel 或网页中的数据可以复制后用“粘贴文本”功能分析。</div>
+                <summary>支持 TXT、Markdown 和英文财报吗？</summary>
+                <div class="faq-a">支持。除 PDF 外，还可以直接上传 TXT 和 Markdown（.md）文件：TXT 会自动识别 UTF-8、UTF-16 和 GBK/GB18030 编码，Markdown 中的链接地址、图片地址和列表序号会被忽略，结果按行号定位。工具可识别中英文文件中的千分位金额（如 1,234,567.89）、括号负数、全角数字以及 RMB、USD、HKD 等货币前缀，并自动排除网址和邮箱中的数字。Excel 或网页中的数据可以复制后用“粘贴文本”功能分析。</div>
               </details>
               <details class="faq-item">
                 <summary>分享检测结果会泄露我的文件吗？</summary>

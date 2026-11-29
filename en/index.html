@@ -80,6 +80,7 @@
             "dateModified": "%BUILD_DATE%",
             "featureList": [
               "Local PDF parsing; files are never uploaded",
+              "TXT (UTF-8 / GBK auto-detected) and Markdown files, traced by line number",
               "First-digit test (1–9)",
               "Second-digit test (0–9)",
               "First-two-digits test (10–99)",
@@ -147,10 +148,10 @@
 
           <div data-input-panel="pdf">
             <label class="dropzone" id="dropzone">
-              <input type="file" id="file-input" accept="application/pdf,.pdf" hidden />
+              <input type="file" id="file-input" accept="application/pdf,.pdf,.txt,.md,.markdown,text/plain,text/markdown" hidden />
               <span class="dz-icon" aria-hidden="true">📄</span>
-              <span class="dz-main">Click to choose a PDF, or drop it here</span>
-              <span class="dz-hint">Works with PDFs that contain a text layer; scanned PDFs need OCR first</span>
+              <span class="dz-main">Click to choose a PDF, TXT or Markdown file, or drop it here</span>
+              <span class="dz-hint">PDFs need a text layer (OCR scans first); TXT encoding (UTF-8 / GBK) is detected automatically; text files are traced by line number</span>
             </label>
             <div class="progress" id="progress" hidden>
               <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
@@ -185,11 +186,11 @@
               <input type="number" id="opt-min" min="0" step="1" value="10" />
             </label>
             <label class="opt">
-              <span>From page</span>
+              <span id="opt-from-label">From page</span>
               <input type="number" id="opt-from" min="1" step="1" placeholder="All" />
             </label>
             <label class="opt">
-              <span>To page</span>
+              <span id="opt-to-label">To page</span>
               <input type="number" id="opt-to" min="1" step="1" placeholder="All" />
             </label>
             <label class="check"><input type="checkbox" id="opt-percent" checked /> Exclude percentages</label>
@@ -248,7 +249,7 @@
               <input type="text" id="share-title" maxlength="60" placeholder="e.g. Example Corp 2024 annual report" />
             </label>
             <p class="muted small">
-              🔒 Share links and images contain only digit-distribution statistics, never the PDF, amounts or context. The
+              🔒 Share links and images contain only digit-distribution statistics, never the original file, amounts or context. The
               title defaults to the file name; edit or clear it before sharing.
             </p>
             <div id="share-panel"></div>
@@ -263,7 +264,7 @@
                 <button class="btn small" id="export-digits">Export test results (CSV)</button>
               </div>
             </div>
-            <p class="muted small">Click a bar in the chart above to list the numbers starting with that digit, so you can trace them back in the PDF.</p>
+            <p class="muted small">Click a bar in the chart above to list the numbers starting with that digit, so you can trace them back in the source (page numbers for PDFs, line numbers for TXT / Markdown).</p>
             <div class="table-wrap tall"><table class="data-table" id="numbers-table"></table></div>
             <button class="btn small" id="show-more" hidden>Show more</button>
           </section>
@@ -457,8 +458,8 @@
                 <div class="faq-a">Rely mainly on MAD. Chi-square is very sensitive to sample size: with large samples tiny deviations become “significant”, while with smaller samples MAD can exceed its threshold through random fluctuation. This tool combines both: it reports a deviation only when MAD exceeds the threshold and chi-square is significant at the 1% level, and otherwise notes that the deviation may be sampling error.</div>
               </details>
               <details class="faq-item">
-                <summary>Does it support Chinese reports and other data formats?</summary>
-                <div class="faq-a">Yes. It recognizes amounts with thousands separators (such as 1,234,567.89), negatives in parentheses, full-width digits and currency prefixes like USD, RMB or HKD in both English and Chinese PDFs, and it skips English and Chinese dates, page numbers and note references. Data from Excel or web pages can be analyzed with “Paste text”.</div>
+                <summary>Does it support TXT, Markdown and Chinese reports?</summary>
+                <div class="faq-a">Yes. Besides PDFs you can upload TXT and Markdown (.md) files: TXT encoding (UTF-8, UTF-16 or GBK/GB18030) is detected automatically, link and image URLs and list numbers in Markdown are ignored, and results are traced by line number. It recognizes amounts with thousands separators (such as 1,234,567.89), negatives in parentheses, full-width digits and currency prefixes like USD, RMB or HKD in English and Chinese files, and it skips dates, page numbers, note references, URLs and email addresses. Data from Excel or web pages can be analyzed with “Paste text”.</div>
               </details>
               <details class="faq-item">
                 <summary>Does sharing a result reveal my file?</summary>
