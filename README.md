@@ -61,9 +61,14 @@ npm run build    # 构建静态站点到 dist/
 推送到 `main` 分支后，`.github/workflows/deploy.yml` 会自动测试、构建并发布到 GitHub Pages
 （首次使用需在仓库 **Settings → Pages → Source** 选择 **GitHub Actions**）。
 
-正式网址通过环境变量 `SITE_URL` 设置（默认 `https://miragefern.github.io/ben/`），用于 canonical、
-Open Graph、sitemap、结构化数据等。使用自定义域名时，在仓库 **Settings → Variables** 中添加 `SITE_URL`，
+本工具是[物奇](https://wuki.xyz/)的 No.001 展品：单独部署，由 `wuki.xyz/benford/` 转发访问
+（英文页 `wuki.xyz/benford/en/`）。正式网址通过环境变量 `SITE_URL` 设置，默认就是 `https://wuki.xyz/benford/`，
+用于 canonical、Open Graph、sitemap、结构化数据等。所以即使实际部署在 `用户名.github.io/ben/` 之类的地址，
+搜索引擎也会把 `wuki.xyz/benford/` 当作正式页面。需要换地址时，在仓库 **Settings → Variables** 中添加 `SITE_URL`，
 或本地构建时 `SITE_URL=https://your-domain.com/ npm run build`。
+
+转发时注意：`/benford`（不带斜杠）要 301 跳转到 `/benford/`（页面用的是相对路径）；
+不要在原部署地址加 `noindex` 响应头，否则会随转发带到正式页面。
 
 构建时 `seo/plugin.ts` 会：
 
@@ -81,8 +86,8 @@ Open Graph、sitemap、结构化数据等。使用自定义域名时，在仓库
 
 - 在 [Google Search Console](https://search.google.com/search-console)、[百度搜索资源平台](https://ziyuan.baidu.com/)、
   [Bing Webmaster Tools](https://www.bing.com/webmasters) 验证网站并提交 `sitemap.xml`；
-- 注意：`robots.txt` 只在域名根目录生效。部署在 `用户名.github.io/ben/` 这类子路径时爬虫不会读取它，
-  需要直接在上述平台提交 sitemap；使用自定义域名可解决这个问题。
+- 注意：`robots.txt` 只在域名根目录生效，`wuki.xyz/benford/robots.txt` 不会被读取。
+  物奇根目录的 `robots.txt` 已经声明了 `https://wuki.xyz/benford/sitemap.xml`，也可以在上述平台直接提交它。
 
 ## 代码结构
 

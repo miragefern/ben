@@ -27,8 +27,8 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          # 使用自定义域名时，在仓库 Settings → Variables 中设置 SITE_URL
-          SITE_URL: ${{ vars.SITE_URL || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
+          # 正式网址是 wuki.xyz/benford/（由物奇转发），需要换地址时在仓库 Settings → Variables 中设置 SITE_URL
+          SITE_URL: ${{ vars.SITE_URL || 'https://wuki.xyz/benford/' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

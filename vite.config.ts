@@ -1,9 +1,9 @@
 import { defineConfig } from 'vite';
 import { seoPlugin, normalizeSiteUrl } from './seo/plugin.ts';
 
-// 部署后的正式网址，用于 canonical、Open Graph、sitemap 等。
-// 部署到其他域名时用环境变量覆盖：SITE_URL=https://example.com/ npm run build
-const SITE_URL = normalizeSiteUrl(process.env.SITE_URL ?? 'https://miragefern.github.io/ben/');
+// 正式网址，用于 canonical、Open Graph、sitemap 等。本工具单独部署，由物奇 wuki.xyz/benford/ 转发访问，
+// 所以无论实际部署在哪里，正式网址都是 wuki.xyz/benford/。需要时用环境变量覆盖：SITE_URL=https://example.com/ npm run build
+const SITE_URL = normalizeSiteUrl(process.env.SITE_URL ?? 'https://wuki.xyz/benford/');
 const BUILD_DATE = process.env.BUILD_DATE ?? new Date().toISOString().slice(0, 10);
 
 export default defineConfig({
