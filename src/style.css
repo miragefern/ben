@@ -822,6 +822,12 @@ a {
 .site-footer p {
   margin: 4px 0;
 }
+.site-footer .wuki-credit {
+  margin-bottom: 10px;
+}
+.site-footer .wuki-credit a {
+  font-weight: 600;
+}
 
 /* ------------------------------------------------------------------ */
 /* 分享 */

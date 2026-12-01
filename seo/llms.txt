@@ -8,6 +8,7 @@
 - 隐私：纯前端应用，PDF 使用 PDF.js 在浏览器内解析，不上传服务器
 - 最后更新：%BUILD_DATE%
 - 源代码：https://github.com/miragefern/ben
+- 所属：物奇 WUKI（https://wuki.xyz/）的 No.001 展品，物奇收录了更多新奇好玩的网页小工具和小游戏
 
 ## 本福特定律要点
 
