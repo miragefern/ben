@@ -22,6 +22,7 @@ export const BENCHMARK: Benchmark = {
     label: { zh: 'A 股三季报', en: 'A-share Q3 reports' },
     desc: { zh: '200 份随机抽取的 A 股 2025 年三季度报告', en: '200 randomly sampled A-share 2025 Q3 reports' },
     count: 200,
+    summary: { medianN: 252, medianMad: 0.0179, nigriniNonconform: 0.6950, significant: 0.1050, verdicts: { low: 186, medium: 9, high: 5 }, pooledFirst: [17036, 9776, 6758, 5240, 4346, 3675, 3063, 2737, 2466] },
     first: [
       -0.0025918, -0.0023732, -0.0022175, -0.0021923, -0.0020682, -0.0019782, -0.0019494, -0.0019478,
       -0.0019194, -0.0019175, -0.0019143, -0.0018862, -0.0018643, -0.0018222, -0.0017739, -0.0017303,
@@ -81,6 +82,7 @@ export const BENCHMARK: Benchmark = {
     label: { zh: 'A 股年报', en: 'A-share annual reports' },
     desc: { zh: '120 份随机抽取的 A 股 2024 年年度报告', en: '120 randomly sampled A-share 2024 annual reports' },
     count: 120,
+    summary: { medianN: 1873, medianMad: 0.0078, nigriniNonconform: 0.0167, significant: 0.3917, verdicts: { low: 100, medium: 16, high: 4 }, pooledFirst: [71166, 41847, 30625, 23947, 20014, 17159, 14779, 12966, 12454] },
     first: [
       -0.0003751, -0.0002964, -0.0002267, -0.0002236, -0.0002037, -0.0001831, -0.0001698, -0.0001580,
       -0.0001537, -0.0001428, -0.0001405, -0.0001246, -0.0001184, -0.0001149, -0.0001103, -0.0000782,
@@ -120,6 +122,7 @@ export const BENCHMARK: Benchmark = {
     label: { zh: '境外公司年报', en: 'non-A-share annual reports' },
     desc: { zh: '38 份境外大型上市公司（美国、欧洲、日本、澳大利亚）最近一期年度报告', en: 'the latest annual reports of 38 large listed companies in the US, Europe, Japan and Australia' },
     count: 38,
+    summary: { medianN: 1631, medianMad: 0.0082, nigriniNonconform: 0.1316, significant: 0.3421, verdicts: { low: 31, medium: 7, high: 0 }, pooledFirst: [25532, 15029, 9938, 7683, 6392, 5495, 4806, 4182, 3803] },
     first: [
       -0.0003285, -0.0001844, -0.0001410, -0.0000351, -0.0000310, -0.0000102, 0.0000017, 0.0000306,
       0.0001110, 0.0001226, 0.0001351, 0.0002432, 0.0002433, 0.0002462, 0.0002503, 0.0003014,

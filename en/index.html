@@ -16,6 +16,7 @@
     <link rel="alternate" hreflang="en" href="%SITE_URL%en/" />
     <link rel="alternate" hreflang="x-default" href="%SITE_URL%" />
     <script>
+      document.documentElement.classList.add('js');
       // Remembered language choice: jump back to the Chinese page (keeping the # share data)
       try {
         if (localStorage.getItem('benford-lang') === 'zh') location.replace('../' + location.hash);
@@ -112,38 +113,45 @@
     </script>
   </head>
   <body>
-    <a class="skip-link" href="#guide">Skip to the Benford's Law guide</a>
+    <a class="skip-link" href="#main">Skip to main content</a>
     <div class="page">
       <header class="site-header">
         <div class="topbar">
-          <span class="brand">Benford's Law Checker</span>
+          <span class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#257de0"/><path d="M7 25V9h4v16zM14 25v-9h4v9zM21 25v-6h4v6z" fill="#fff"/></svg>Benford's Law Checker</span>
           <nav class="lang-switch" aria-label="Language 语言">
             <a href="../" data-lang="zh" hreflang="zh-CN" lang="zh-CN">中文</a>
             <a href="./" data-lang="en" hreflang="en" lang="en" aria-current="page">EN</a>
           </nav>
         </div>
-        <h1>Benford's Law Checker: Analyze the Numbers in Your Files</h1>
-        <p class="subtitle">
+        <div class="hero">
+          <h1>Benford's Law Checker: Analyze the Numbers in Your Files</h1>
+          <p class="subtitle">
           Upload a financial report, research paper, statistical yearbook or survey data (PDF, Word, Excel, CSV, TXT). The
           checker extracts the numbers, runs first-digit, second-digit and first-two-digits tests, and compares them with
           the distribution predicted by Benford's Law to highlight the parts worth a second look.
         </p>
-        <p class="privacy">🔒 Free, no sign-up. Everything runs in your browser; your file is never uploaded.</p>
-        <nav class="toc" aria-label="On this page">
-          <a href="#what">What is Benford's Law</a>
-          <a href="#how-to">How to use</a>
-          <a href="#methods">Tests &amp; thresholds</a>
-          <a href="#applicable">When it applies</a>
-          <a href="#history">History</a>
-          <a href="#faq">FAQ</a>
-          <a href="#challenge">🎯 Challenge</a>
-        </nav>
+          <ul class="features">
+            <li><span class="feat-icon" aria-hidden="true">🔒</span><span><b>Private</b><span class="feat-desc">Files are parsed in your browser, never uploaded</span></span></li>
+            <li><span class="feat-icon" aria-hidden="true">📄</span><span><b>Many formats</b><span class="feat-desc">PDF, Word, Excel, CSV, TXT, Markdown</span></span></li>
+            <li><span class="feat-icon" aria-hidden="true">📊</span><span><b>Peer comparison</b><span class="feat-desc">Benchmark of %B:total% real financial reports</span></span></li>
+            <li><span class="feat-icon" aria-hidden="true">🌐</span><span><b>Bilingual</b><span class="feat-desc">Chinese and English files and interface</span></span></li>
+          </ul>
+        </div>
       </header>
 
-      <main>
+      <nav class="main-tabs" aria-label="Main sections">
+        <a class="main-tab" id="tab-analyze" href="#analyze" aria-controls="analyze"><span aria-hidden="true">🔍</span> Analyze</a>
+        <a class="main-tab" id="tab-benchmark" href="#benchmark" aria-controls="benchmark"><span aria-hidden="true">📊</span> Report study</a>
+        <a class="main-tab" id="tab-challenge" href="#challenge" aria-controls="challenge"><span aria-hidden="true">🎯</span> Challenge</a>
+        <a class="main-tab" id="tab-guide" href="#guide" aria-controls="guide"><span aria-hidden="true">📖</span> Guide</a>
+        <a class="main-tab" id="tab-faq" href="#faq" aria-controls="faq"><span aria-hidden="true">❓</span> FAQ</a>
+      </nav>
+
+      <main id="main">
+        <div class="tab-panel active" id="analyze" aria-labelledby="tab-analyze">
         <section class="card" id="input-card" aria-label="Upload and input">
           <div class="tabs" role="tablist">
-            <button class="tab active" role="tab" data-input-tab="pdf" aria-selected="true">Upload PDF</button>
+            <button class="tab active" role="tab" data-input-tab="pdf" aria-selected="true">Upload file</button>
             <button class="tab" role="tab" data-input-tab="text" aria-selected="false">Paste text</button>
             <button class="tab" role="tab" data-input-tab="demo" aria-selected="false">Sample data</button>
           </div>
@@ -179,8 +187,8 @@
           <noscript><p class="error">The checker needs JavaScript to analyze files. The Benford's Law guide below works without it.</p></noscript>
         </section>
 
-        <section class="card" id="options-card" aria-labelledby="options-title">
-          <h2 id="options-title">Filters</h2>
+        <details class="card options-panel" id="options-card">
+          <summary><h2 id="options-title">Filters</h2><span class="muted small">The standard is chosen automatically from the file; adjust it here</span></summary>
           <p class="muted small">Years, dates, page numbers, note references and percentages are not “natural” amounts and would distort the tests, so they are excluded by default. Changes re-run the analysis automatically.</p>
           <div class="options">
             <label class="opt">
@@ -212,7 +220,7 @@
               <input type="checkbox" id="opt-dedupe" checked /> Count identical values once
             </label>
           </div>
-        </section>
+        </details>
 
         <section id="results" aria-label="Results" hidden>
           <div class="card shared-banner" id="shared-banner" hidden>
@@ -221,76 +229,151 @@
               original file or any amounts.
               <span class="muted small">Statistical screening only; it does not mean anything is wrong with the data.</span>
             </p>
-            <button class="btn primary" id="shared-exit">Check my own PDF →</button>
+            <button class="btn primary" id="shared-exit">Check my own file →</button>
           </div>
 
           <div class="card verdict" id="verdict" aria-live="polite"></div>
 
           <div class="tiles" id="tiles"></div>
 
-          <section class="card">
-            <div class="card-head">
-              <h2>Distribution comparison</h2>
-              <div class="tabs compact" role="tablist" id="test-tabs">
-                <button class="tab active" role="tab" data-test="first" aria-selected="true">First digit</button>
-                <button class="tab" role="tab" data-test="second" aria-selected="false">Second digit</button>
-                <button class="tab" role="tab" data-test="firstTwo" aria-selected="false">First two digits</button>
-              </div>
-            </div>
-            <p class="muted small" id="test-desc"></p>
-            <div class="legend">
-              <span><span class="swatch swatch-bar"></span>Actual distribution</span>
-              <span><span class="swatch swatch-line"></span>Benford expected distribution</span>
-              <span class="muted">▲▼ significantly over/under at the 1% level</span>
-            </div>
-            <div class="chart" id="chart"></div>
-            <div class="stats" id="stats"></div>
-            <details class="table-details">
-              <summary>Show data table</summary>
-              <div class="table-wrap"><table class="data-table" id="digit-table"></table></div>
-            </details>
-          </section>
+          <div class="tabs result-tabs" role="tablist" aria-label="Results">
+            <button class="tab active" role="tab" data-result-tab="overview" aria-selected="true"><span aria-hidden="true">📈</span> Distribution</button>
+            <button class="tab local-only" role="tab" data-result-tab="numbers" aria-selected="false"><span aria-hidden="true">🔢</span> Numbers</button>
+            <button class="tab local-only" role="tab" data-result-tab="details" aria-selected="false"><span aria-hidden="true">🧾</span> Duplicates & exclusions</button>
+            <button class="tab" role="tab" data-result-tab="share" aria-selected="false"><span aria-hidden="true">📤</span> Share</button>
+          </div>
 
-          <section class="card share-card" id="share-card" aria-labelledby="share-heading">
-            <h2 id="share-heading">Share the result</h2>
-            <label class="opt share-title-row">
-              <span>Share title</span>
-              <input type="text" id="share-title" maxlength="60" placeholder="e.g. 2024 annual report, lab results" />
-            </label>
-            <p class="muted small">
-              🔒 Share links and images contain only digit-distribution statistics, never the original file, amounts or context. The
-              title defaults to the file name; edit or clear it before sharing.
+          <div class="result-panel" data-result-panel="overview">
+            <section class="card">
+              <div class="card-head">
+                <h2>Distribution comparison</h2>
+                <div class="tabs compact" role="tablist" id="test-tabs">
+                  <button class="tab active" role="tab" data-test="first" aria-selected="true">First digit</button>
+                  <button class="tab" role="tab" data-test="second" aria-selected="false">Second digit</button>
+                  <button class="tab" role="tab" data-test="firstTwo" aria-selected="false">First two digits</button>
+                </div>
+              </div>
+              <p class="muted small" id="test-desc"></p>
+              <div class="legend">
+                <span><span class="swatch swatch-bar"></span>Actual distribution</span>
+                <span><span class="swatch swatch-line"></span>Benford expected distribution</span>
+                <span class="muted">▲▼ significantly over/under at the 1% level</span>
+              </div>
+              <div class="chart" id="chart"></div>
+              <div class="stats" id="stats"></div>
+              <details class="table-details">
+                <summary>Show data table</summary>
+                <div class="table-wrap"><table class="data-table" id="digit-table"></table></div>
+              </details>
+            </section>
+          </div>
+          <div class="result-panel" data-result-panel="numbers" hidden>
+            <section class="card">
+              <div class="card-head">
+                <h2 id="numbers-title">Extracted numbers</h2>
+                <div class="btn-row">
+                  <button class="btn small" id="clear-filter" hidden>Clear filter</button>
+                  <button class="btn small" id="export-numbers">Export numbers (CSV)</button>
+                  <button class="btn small" id="export-digits">Export test results (CSV)</button>
+                </div>
+              </div>
+              <p class="muted small">Click a bar in the chart above to list the numbers starting with that digit, so you can trace them back in the source (pages for PDFs, cells for Excel / CSV, paragraphs or table rows for Word, lines for TXT / Markdown).</p>
+              <div class="table-wrap tall"><table class="data-table" id="numbers-table"></table></div>
+              <button class="btn small" id="show-more" hidden>Show more</button>
+            </section>
+          </div>
+          <div class="result-panel" data-result-panel="details" hidden>
+            <section class="card">
+              <h2>Most frequent values</h2>
+              <p class="muted small">A value that appears several times is usually a normal total or comparative figure, and sometimes the result of copy and paste; check it against the source.</p>
+              <div class="table-wrap"><table class="data-table" id="dup-table"></table></div>
+            </section>
+
+            <section class="card">
+              <h2>Exclusions</h2>
+              <div id="excluded"></div>
+            </section>
+          </div>
+          <div class="result-panel" data-result-panel="share" hidden>
+            <section class="card share-card" id="share-card" aria-labelledby="share-heading">
+              <h2 id="share-heading">Share the result</h2>
+              <label class="opt share-title-row">
+                <span>Share title</span>
+                <input type="text" id="share-title" maxlength="60" placeholder="e.g. 2024 annual report, lab results" />
+              </label>
+              <p class="muted small">
+                🔒 Share links and images contain only digit-distribution statistics, never the original file, amounts or context. The
+                title defaults to the file name; edit or clear it before sharing.
+              </p>
+              <div id="share-panel"></div>
+            </section>
+          </div>
+        </section>
+        </div>
+
+        <section class="tab-panel" id="benchmark" aria-labelledby="benchmark-title">
+          <div class="card">
+            <h2 id="benchmark-title">Report study: the digits of %B:total% real financial reports</h2>
+            <p class="lead">
+              To find a fair yardstick for financial reports, we ran this tool on %B:quarterly.count% randomly sampled A-share 2025 Q3 reports,
+              %B:annual.count% randomly sampled A-share 2024 annual reports and %B:foreignAnnual.count% annual reports of large listed companies outside
+              mainland China, processed exactly as on this page.
             </p>
-            <div id="share-panel"></div>
-          </section>
+            <div class="fact-grid">
+              <div class="fact"><div class="fact-value">%B:quarterly.nigriniNonconform%</div><div class="fact-label">of A-share Q3 reports would be “nonconforming” under Nigrini's first-digit thresholds</div></div>
+              <div class="fact"><div class="fact-value">%B:quarterly.significant%</div><div class="fact-label">of A-share Q3 reports deviate significantly (chi-square p &lt; 0.01); the rest is mostly random noise from small samples</div></div>
+              <div class="fact"><div class="fact-value">%B:ratio%×</div><div class="fact-label">how much more a typical Q3 report deviates than an annual report after removing noise: fewer, more tightly linked numbers</div></div>
+              <div class="fact"><div class="fact-value">%B:quarterly.pooled1%</div><div class="fact-label">of all numbers in all Q3 reports combined start with 1 (Benford's Law: 30.1%)</div></div>
+            </div>
+          </div>
 
-          <section class="card local-only">
+          <div class="card">
             <div class="card-head">
-              <h2 id="numbers-title">Extracted numbers</h2>
-              <div class="btn-row">
-                <button class="btn small" id="clear-filter" hidden>Clear filter</button>
-                <button class="btn small" id="export-numbers">Export numbers (CSV)</button>
-                <button class="btn small" id="export-digits">Export test results (CSV)</button>
+              <h3>Pooled distribution: all numbers of a report class together</h3>
+              <div class="tabs compact" role="tablist" aria-label="Report class">
+                <button class="tab active" role="tab" data-bench-class="quarterly" aria-selected="true">A-share Q3</button>
+                <button class="tab" role="tab" data-bench-class="annual" aria-selected="false">A-share annual</button>
+                <button class="tab" role="tab" data-bench-class="foreignAnnual" aria-selected="false">Non-A-share annual</button>
               </div>
             </div>
-            <p class="muted small">Click a bar in the chart above to list the numbers starting with that digit, so you can trace them back in the source (pages for PDFs, cells for Excel / CSV, paragraphs or table rows for Word, lines for TXT / Markdown).</p>
-            <div class="table-wrap tall"><table class="data-table" id="numbers-table"></table></div>
-            <button class="btn small" id="show-more" hidden>Show more</button>
-          </section>
+            <div class="legend">
+              <span><span class="swatch swatch-bar"></span>Actual (pooled)</span>
+              <span><span class="swatch swatch-line"></span>Benford expected</span>
+            </div>
+            <div class="chart" id="bench-chart"></div>
+            <p class="muted small">
+              Pooled across a report class, the first digits follow Benford's Law very closely. Individual reports deviate mainly because they are
+              small and their numbers are linked (subtotals and totals, current and prior periods), which is why a single report should be compared
+              with similar reports.
+            </p>
+          </div>
 
-          <section class="card local-only">
-            <h2>Most frequent values</h2>
-            <p class="muted small">A value that appears several times is usually a normal total or comparative figure, and sometimes the result of copy and paste; check it against the source.</p>
-            <div class="table-wrap"><table class="data-table" id="dup-table"></table></div>
-          </section>
+          <div class="card">
+            <h3>The three report classes compared</h3>
+            <!--BENCHMARK_TABLE-->
+            <p>
+              Both common methods mislead on single reports: for small reports Nigrini's MAD thresholds are too strict (most Q3 reports would be
+              “nonconforming”), while for large reports the chi-square test is too sensitive (about %B:annual.significant% of annual reports are
+              “significant”). So for financial reports this tool compares the noise-adjusted deviation with similar reports: more than 90% of
+              similar reports plus statistical significance gives “Worth a look”; a first-digit deviation above 97.5% of similar reports gives
+              “Clear deviation”.
+            </p>
+          </div>
 
-          <section class="card local-only">
-            <h2>Exclusions</h2>
-            <div id="excluded"></div>
-          </section>
+          <div class="card">
+            <h3>Data and method</h3>
+            <ul class="method-list">
+              <li><strong>Sources</strong>: A-share reports from cninfo.com.cn (Q3 reports published October–November 2025, annual reports published March–June 2025), sampled with a fixed random seed; other reports from annualreports.com, the latest annual reports of large listed companies in the US, Europe, Japan and Australia.</li>
+              <li><strong>Processing</strong>: identical to this page with default filters (years, dates, percentages, page and note numbers excluded; identical values counted once); files whose text encoding could not be read were dropped.</li>
+              <li><strong>Deviation measure</strong>: the sum of squared deviations minus its expected random part (an unbiased estimate), unaffected by report length, so reports of different sizes can be compared.</li>
+              <li><strong>Classes</strong>: report type is read from the cover (quarterly / annual report, 10-Q / 10-K / 20-F); English annual reports are compared with non-A-share annual reports.</li>
+            </ul>
+            <p class="muted small">To avoid misreading, only aggregate statistics are published here, not results for individual companies. Results describe statistical properties of the digits only; they do not mean anything is wrong with the data.</p>
+          </div>
         </section>
 
-        <section class="card challenge" id="challenge" aria-labelledby="challenge-title">
+
+        <section class="card challenge tab-panel" id="challenge" aria-labelledby="challenge-title">
           <h2 id="challenge-title">🎯 Challenge: do numbers you type by feel follow Benford's Law?</h2>
           <p>
             No file at hand? Try this: type at least 30 numbers by feel that look like real amounts or measurements (for
@@ -306,9 +389,17 @@
           <div id="challenge-result" aria-live="polite" hidden></div>
         </section>
 
-        <article class="card guide" id="guide" aria-labelledby="guide-title">
+        <article class="card guide tab-panel" id="guide" aria-labelledby="guide-title">
           <h2 id="guide-title">What is Benford's Law, and how can it help check the digits in your data?</h2>
           <p class="meta muted small">Last updated: <time datetime="%BUILD_DATE%">%BUILD_DATE%</time></p>
+          <nav class="guide-toc" aria-label="On this page">
+            <a href="#what">What is Benford's Law</a>
+            <a href="#how-to">How to use</a>
+            <a href="#methods">Tests & thresholds</a>
+            <a href="#applicable">When it applies</a>
+            <a href="#history">History</a>
+            <a href="#references">References</a>
+          </nav>
 
           <section id="what" aria-labelledby="what-title">
             <h3 id="what-title">What is Benford's Law</h3>
@@ -446,51 +537,6 @@
             </ul>
           </section>
 
-          <section id="faq" aria-labelledby="faq-title">
-            <h3 id="faq-title">Frequently asked questions</h3>
-            <div class="faq" id="faq-list">
-              <details class="faq-item" open>
-                <summary>If the result deviates from Benford's Law, is something wrong with the data?</summary>
-                <div class="faq-a">Not necessarily. A Benford's Law test is a statistical screen: a deviation does not mean the data is wrong, and conformity does not guarantee it is accurate. Bounded ranges, small samples and numbers that depend on each other (such as subtotals and totals in statements) all cause deviations on their own. Use the results only as a pointer for further review, together with the source material and its context.</div>
-              </details>
-              <details class="faq-item">
-                <summary>How many numbers does a Benford's Law test need?</summary>
-                <div class="faq-a">Generally at least 100 usable numbers, ideally more than 500; the first-two-digits test works best with more than 1,000. The financial statements and notes of a listed company's annual report usually contain thousands of amounts, which is plenty; papers or statistical files with several data tables usually have hundreds of values.</div>
-              </details>
-              <details class="faq-item">
-                <summary>Why exclude years, dates, percentages and page numbers?</summary>
-                <div class="faq-a">These are not naturally occurring amounts: years cluster around 19xx and 20xx, page and note numbers are sequential, and percentages have a fixed range. They do not follow Benford's Law and would distort the results, so the tool excludes them by default and shows how many numbers were excluded for each reason.</div>
-              </details>
-              <details class="faq-item">
-                <summary>Is it safe to upload my PDF?</summary>
-                <div class="faq-a">Yes. The tool is a purely client-side web app: the PDF is parsed and analyzed in your browser with PDF.js, and its contents are never sent to any server, so it is suitable for unpublished statements and audit files.</div>
-              </details>
-              <details class="faq-item">
-                <summary>Does it work with scanned PDFs?</summary>
-                <div class="faq-a">Scanned PDFs contain images rather than text. Run them through OCR first (for example Adobe Acrobat or another OCR tool) to create a searchable PDF, then upload that. The tool warns you when a PDF looks like a scan.</div>
-              </details>
-              <details class="faq-item">
-                <summary>What if MAD and the chi-square test disagree?</summary>
-                <div class="faq-a">Rely mainly on MAD. Chi-square is very sensitive to sample size: with large samples tiny deviations become “significant”, while with smaller samples MAD can exceed its threshold through random fluctuation. This tool combines both: it reports a deviation only when MAD exceeds the threshold and chi-square is significant at the 1% level, and otherwise notes that the deviation may be sampling error.</div>
-              </details>
-              <details class="faq-item">
-                <summary>Which files are supported? Do Chinese files and papers work?</summary>
-                <div class="faq-a">Yes. Besides PDFs you can upload Word (.doc / .docx), Excel (.xls / .xlsx), ODS and CSV files: Excel cells are read as displayed (date- and percent-formatted cells are recognized and excluded), sequence columns such as 1, 2, 3… are skipped, and results point to exact cells like “Sheet1!B5”; CSV delimiters (comma, semicolon, tab) and UTF-8 / GBK encoding are detected automatically; Word body paragraphs and tables are read, skipping deleted tracked changes and field codes. You can also upload TXT and Markdown (.md) files: TXT encoding (UTF-8, UTF-16 or GBK/GB18030) is detected automatically, link and image URLs and list numbers in Markdown are ignored, and results are traced by line number. It recognizes amounts with thousands separators (such as 1,234,567.89), negatives in parentheses, full-width digits and currency prefixes like USD, RMB or HKD in English and Chinese files, and it skips dates, page numbers, note references, URLs and email addresses. Data from Excel or web pages can be analyzed with “Paste text”.</div>
-              </details>
-              <details class="faq-item">
-                <summary>Besides financial reports, what data can it check?</summary>
-                <div class="faq-a">Any naturally occurring values spanning several orders of magnitude can be screened with Benford's Law, for example experimental measurements and statistical tables in research papers, statistical yearbooks and official statistics, population and geographic data, monetary answers in surveys, and invoice or expense records. The tool picks the standard from the content: files recognized as financial reports are compared with similar reports (A-share quarterly, A-share annual or non-A-share annual reports, with the report type read from the cover), and other data uses Nigrini's general thresholds. You can switch the standard manually under “Standard”.</div>
-              </details>
-              <details class="faq-item">
-                <summary>Does sharing a result reveal my file?</summary>
-                <div class="faq-a">No. Share links and images contain only statistics on how often each digit occurs (for example how many numbers start with 1), never the PDF, specific amounts or context. The statistics live in the # fragment of the link, which is not sent to the server. The share title defaults to the file name and can be changed or cleared before sharing.</div>
-              </details>
-              <details class="faq-item">
-                <summary>Is the tool free?</summary>
-                <div class="faq-a">Completely free, with no sign-up and no file size or usage limits (subject to your browser's memory; an annual report of several hundred pages usually takes a few seconds to a few tens of seconds).</div>
-              </details>
-            </div>
-          </section>
 
           <section id="references" aria-labelledby="ref-title">
             <h3 id="ref-title">References</h3>
@@ -511,6 +557,52 @@
             </p>
           </section>
         </article>
+
+        <section class="card tab-panel faq-panel" id="faq" aria-labelledby="faq-title">
+          <h2 id="faq-title">Frequently asked questions</h2>
+          <div class="faq" id="faq-list">
+            <details class="faq-item" open>
+              <summary>If the result deviates from Benford's Law, is something wrong with the data?</summary>
+              <div class="faq-a">Not necessarily. A Benford's Law test is a statistical screen: a deviation does not mean the data is wrong, and conformity does not guarantee it is accurate. Bounded ranges, small samples and numbers that depend on each other (such as subtotals and totals in statements) all cause deviations on their own. Use the results only as a pointer for further review, together with the source material and its context.</div>
+            </details>
+            <details class="faq-item">
+              <summary>How many numbers does a Benford's Law test need?</summary>
+              <div class="faq-a">Generally at least 100 usable numbers, ideally more than 500; the first-two-digits test works best with more than 1,000. The financial statements and notes of a listed company's annual report usually contain thousands of amounts, which is plenty; papers or statistical files with several data tables usually have hundreds of values.</div>
+            </details>
+            <details class="faq-item">
+              <summary>Why exclude years, dates, percentages and page numbers?</summary>
+              <div class="faq-a">These are not naturally occurring amounts: years cluster around 19xx and 20xx, page and note numbers are sequential, and percentages have a fixed range. They do not follow Benford's Law and would distort the results, so the tool excludes them by default and shows how many numbers were excluded for each reason.</div>
+            </details>
+            <details class="faq-item">
+              <summary>Is it safe to upload my file?</summary>
+              <div class="faq-a">Yes. The tool is a purely client-side web app: files are parsed and analyzed in your browser (PDFs with PDF.js, Word and Excel with open-source parsers), and its contents are never sent to any server, so it is suitable for unpublished statements and audit files.</div>
+            </details>
+            <details class="faq-item">
+              <summary>Does it work with scanned PDFs?</summary>
+              <div class="faq-a">Scanned PDFs contain images rather than text. Run them through OCR first (for example Adobe Acrobat or another OCR tool) to create a searchable PDF, then upload that. The tool warns you when a PDF looks like a scan.</div>
+            </details>
+            <details class="faq-item">
+              <summary>What if MAD and the chi-square test disagree?</summary>
+              <div class="faq-a">Rely mainly on MAD. Chi-square is very sensitive to sample size: with large samples tiny deviations become “significant”, while with smaller samples MAD can exceed its threshold through random fluctuation. This tool combines both: it reports a deviation only when MAD exceeds the threshold and chi-square is significant at the 1% level, and otherwise notes that the deviation may be sampling error.</div>
+            </details>
+            <details class="faq-item">
+              <summary>Which files are supported? Do Chinese files and papers work?</summary>
+              <div class="faq-a">Yes. Besides PDFs you can upload Word (.doc / .docx), Excel (.xls / .xlsx), ODS and CSV files: Excel cells are read as displayed (date- and percent-formatted cells are recognized and excluded), sequence columns such as 1, 2, 3… are skipped, and results point to exact cells like “Sheet1!B5”; CSV delimiters (comma, semicolon, tab) and UTF-8 / GBK encoding are detected automatically; Word body paragraphs and tables are read, skipping deleted tracked changes and field codes. You can also upload TXT and Markdown (.md) files: TXT encoding (UTF-8, UTF-16 or GBK/GB18030) is detected automatically, link and image URLs and list numbers in Markdown are ignored, and results are traced by line number. It recognizes amounts with thousands separators (such as 1,234,567.89), negatives in parentheses, full-width digits and currency prefixes like USD, RMB or HKD in English and Chinese files, and it skips dates, page numbers, note references, URLs and email addresses. Data from Excel or web pages can be analyzed with “Paste text”.</div>
+            </details>
+            <details class="faq-item">
+              <summary>Besides financial reports, what data can it check?</summary>
+              <div class="faq-a">Any naturally occurring values spanning several orders of magnitude can be screened with Benford's Law, for example experimental measurements and statistical tables in research papers, statistical yearbooks and official statistics, population and geographic data, monetary answers in surveys, and invoice or expense records. The tool picks the standard from the content: files recognized as financial reports are compared with similar reports (A-share quarterly, A-share annual or non-A-share annual reports, with the report type read from the cover), and other data uses Nigrini's general thresholds. You can switch the standard manually under “Standard”.</div>
+            </details>
+            <details class="faq-item">
+              <summary>Does sharing a result reveal my file?</summary>
+              <div class="faq-a">No. Share links and images contain only statistics on how often each digit occurs (for example how many numbers start with 1), never the original file, specific amounts or context. The statistics live in the # fragment of the link, which is not sent to the server. The share title defaults to the file name and can be changed or cleared before sharing.</div>
+            </details>
+            <details class="faq-item">
+              <summary>Is the tool free?</summary>
+              <div class="faq-a">Completely free, with no sign-up and no file size or usage limits (subject to your browser's memory; an annual report of several hundred pages usually takes a few seconds to a few tens of seconds).</div>
+            </details>
+          </div>
+        </section>
       </main>
 
       <footer class="site-footer small muted">

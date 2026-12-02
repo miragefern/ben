@@ -1,6 +1,7 @@
 import './style.css';
 import {
   runTest,
+  runTestFromCounts,
   overallVerdict,
   digitFor,
   conformityLabel,
@@ -145,9 +146,101 @@ function siteLabel(): string {
 }
 
 function setLocalOnly(visible: boolean): void {
+  // 分享的结果没有原始数字：隐藏“数字明细”“重复与排除”标签和筛选条件
   document.querySelectorAll<HTMLElement>('.local-only').forEach((el) => (el.hidden = !visible));
   $('options-card').hidden = !visible;
   $('shared-banner').hidden = visible;
+  if (!visible) showResultTab('overview');
+}
+
+// ---------------------------------------------------------------------------
+// 页面标签：检测文件 / 财报实测 / 小挑战 / 原理与方法 / 常见问题
+// 所有内容都在 HTML 中（便于搜索引擎收录），标签只切换显示，并与网址 # 同步
+
+let currentPanel = 'analyze';
+
+function showPanel(id: string): void {
+  document.querySelectorAll<HTMLElement>('.tab-panel').forEach((p) => {
+    p.classList.toggle('active', p.id === id);
+    // 只在切换标签时播放淡入动画，首次打开页面时不播放
+    if (p.id === id && id !== currentPanel) {
+      p.classList.remove('entering');
+      void p.offsetWidth;
+      p.classList.add('entering');
+    }
+  });
+  currentPanel = id;
+  document.querySelectorAll<HTMLAnchorElement>('.main-tab').forEach((a) => {
+    const on = a.getAttribute('href') === `#${id}`;
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current', 'true');
+    else a.removeAttribute('aria-current');
+  });
+  if (id === 'benchmark') renderBenchmarkChart();
+}
+
+/** 根据 # 打开对应标签；# 指向标签内的某个小节时，打开标签后滚动到该小节 */
+function routeHash(): void {
+  const hash = decodeURIComponent(location.hash.slice(1));
+  if (!hash || hash.includes('r=')) {
+    showPanel('analyze');
+    return;
+  }
+  const target = document.getElementById(hash);
+  const panel = target?.closest<HTMLElement>('.tab-panel');
+  if (!target || !panel) return;
+  showPanel(panel.id);
+  requestAnimationFrame(() => {
+    if (target === panel) scrollToTabs();
+    else target.scrollIntoView({ block: 'start' });
+  });
+}
+
+/** 切换标签后，让标签栏回到可见位置（不在页面中间突然跳到别处） */
+function scrollToTabs(): void {
+  const nav = document.querySelector<HTMLElement>('.main-tabs');
+  if (!nav) return;
+  const top = nav.getBoundingClientRect().top + window.scrollY;
+  if (window.scrollY > top) window.scrollTo({ top });
+}
+
+// 页内链接指向其他标签中的内容时，先切换标签
+document.addEventListener('click', (e) => {
+  const a = (e.target as Element).closest?.<HTMLAnchorElement>('a[href^="#"]');
+  if (!a || a.closest('.lang-switch')) return;
+  const id = a.getAttribute('href')!.slice(1);
+  const target = id ? document.getElementById(id) : null;
+  if (!target?.closest('.tab-panel')) return;
+  e.preventDefault();
+  if (location.hash !== `#${id}`) history.pushState(null, '', `#${id}`);
+  routeHash();
+});
+
+// ---------------------------------------------------------------------------
+// 结果子标签：分布对比 / 数字明细 / 重复与排除 / 分享结果
+
+function showResultTab(key: string): void {
+  document.querySelectorAll<HTMLButtonElement>('[data-result-tab]').forEach((b) => {
+    const on = b.dataset.resultTab === key;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+  document.querySelectorAll<HTMLElement>('[data-result-panel]').forEach((p) => (p.hidden = p.dataset.resultPanel !== key));
+  // 隐藏状态下绘制的图表宽度不准，切回时重绘
+  if (key === 'overview' && state.results) renderTest();
+}
+
+// ---------------------------------------------------------------------------
+// 财报实测：同类报告合计的首位数字分布
+
+let benchClass: 'quarterly' | 'annual' | 'foreignAnnual' = 'quarterly';
+
+function renderBenchmarkChart(): void {
+  const sm = BENCHMARK[benchClass].summary;
+  const el = document.getElementById('bench-chart');
+  if (!sm || !el || !el.closest('.tab-panel.active')) return;
+  const counts = new Map(sm.pooledFirst.map((c, i) => [i + 1, c] as [number, number]));
+  renderChart(el, runTestFromCounts('first', counts), { selected: null, selectable: false, marks: false, onSelect: () => {} });
 }
 
 function baseName(): string {
@@ -192,7 +285,9 @@ function analyze(): void {
   state.shared = false;
   if (location.hash.includes('r=')) history.replaceState(null, '', siteUrl());
   setLocalOnly(true);
+  showPanel('analyze');
   $('results').hidden = false;
+  showResultTab('overview');
   renderAll();
 }
 
@@ -279,7 +374,10 @@ function renderTest(): void {
       state.numbersShown = 200;
       renderTest();
       renderNumbers();
-      if (d !== null) $('numbers-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (d !== null) {
+        showResultTab('numbers');
+        document.querySelector('.result-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     },
   });
 
@@ -437,6 +535,7 @@ function loadSharedFromHash(): boolean {
   setStandard(shared.standard);
   state.selectedDigit = null;
   setLocalOnly(false);
+  showPanel('analyze');
   $('results').hidden = false;
   document.title = t('shared.docTitle', { t: shared.title ? `${t('share.subject', { t: shared.title })} ` : '' });
   renderAll();
@@ -830,14 +929,25 @@ document.querySelectorAll<HTMLAnchorElement>('.lang-switch a[data-lang]').forEac
   });
 });
 
-window.addEventListener('hashchange', () => loadSharedFromHash());
-loadSharedFromHash();
+window.addEventListener('hashchange', () => {
+  if (!loadSharedFromHash()) routeHash();
+});
+if (!loadSharedFromHash()) routeHash();
+
+document.querySelectorAll<HTMLButtonElement>('[data-result-tab]').forEach((b) =>
+  b.addEventListener('click', () => showResultTab(b.dataset.resultTab!)),
+);
+bindTabs('data-bench-class', (key) => {
+  benchClass = key as typeof benchClass;
+  renderBenchmarkChart();
+});
 
 let resizeTimer = 0;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = window.setTimeout(() => {
     if (state.results) renderTest();
+    renderBenchmarkChart();
     if (!$('challenge-result').hidden && countChallengeNumbers() >= CHALLENGE_MIN) runChallenge();
   }, 150);
 });

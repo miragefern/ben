@@ -9,6 +9,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
+import { BENCHMARK } from '../src/benchmark.ts';
+import type { Benchmark, BenchmarkClass } from '../src/benford.ts';
 
 export interface SeoOptions {
   siteUrl: string;
@@ -102,6 +104,65 @@ export function buildJsonLd(html: string, siteUrl: string): object {
   };
 }
 
+// ---------------------------------------------------------------------------
+// “财报实测”页：用 src/benchmark.ts 中的数据填充页面，保证页面文字与基准数据一致
+
+const CLASSES = ['quarterly', 'annual', 'foreignAnnual'] as const;
+type ClassKey = (typeof CLASSES)[number];
+
+const median = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+const pct1 = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+function classValue(cls: BenchmarkClass, field: string): string {
+  const sm = cls.summary;
+  if (field === 'count') return String(cls.count);
+  if (!sm) throw new Error(`benchmark summary missing for ${cls.label.en}`);
+  switch (field) {
+    case 'medianN':
+      return sm.medianN.toLocaleString('en-US');
+    case 'medianMad':
+      return sm.medianMad.toFixed(4);
+    case 'nigriniNonconform':
+      return pct1(sm.nigriniNonconform);
+    case 'significant':
+      return pct1(sm.significant);
+    case 'pooled1':
+      return pct1(sm.pooledFirst[0] / sm.pooledFirst.reduce((a, b) => a + b, 0));
+    default:
+      throw new Error(`unknown benchmark field ${field}`);
+  }
+}
+
+function benchmarkTable(bench: Benchmark, lang: PageLang): string {
+  const h =
+    lang === 'en'
+      ? ['Report class', 'Reports', 'Numbers per report (median)', 'First-digit MAD (median)', '“Nonconforming” by Nigrini', 'Chi-square significant', "This tool's verdict: conforms / worth a look / clear deviation"]
+      : ['报告类别', '报告数', '每份有效数字（中位数）', '首位数字 MAD（中位数）', 'Nigrini 阈值下“不符合”', '卡方检验显著（p &lt; 0.01）', '本工具结论：符合 / 需要关注 / 明显偏离'];
+  const rows = CLASSES.map((k) => {
+    const c = bench[k];
+    const v = c.summary!.verdicts;
+    return `<tr><th scope="row">${lang === 'en' ? c.label.en : c.label.zh}</th><td>${c.count}</td><td>${classValue(c, 'medianN')}</td><td>${classValue(c, 'medianMad')}</td><td>${classValue(c, 'nigriniNonconform')}</td><td>${classValue(c, 'significant')}</td><td>${v.low} / ${v.medium} / ${v.high}</td></tr>`;
+  });
+  return `<div class="table-wrap"><table class="data-table ref-table bench-table" id="bench-table">
+              <thead><tr>${h.map((x) => `<th scope="col">${x}</th>`).join('')}</tr></thead>
+              <tbody>${rows.join('')}</tbody>
+            </table></div>`;
+}
+
+/** 替换 %B:total%、%B:ratio%、%B:<类别>.<字段>% 与 <!--BENCHMARK_TABLE--> */
+export function fillBenchmark(html: string, lang: PageLang, bench: Benchmark = BENCHMARK): string {
+  const total = CLASSES.reduce((a, k) => a + bench[k].count, 0);
+  const ratio = median(bench.quarterly.first) / median(bench.annual.first);
+  return html
+    .replaceAll('%B:total%', String(total))
+    .replaceAll('%B:ratio%', ratio.toFixed(1))
+    .replace(/%B:(\w+)\.(\w+)%/g, (_, cls: string, field: string) => {
+      if (!(CLASSES as readonly string[]).includes(cls)) throw new Error(`unknown benchmark class ${cls}`);
+      return classValue(bench[cls as ClassKey], field);
+    })
+    .replace('<!--BENCHMARK_TABLE-->', benchmarkTable(bench, lang));
+}
+
 export function applyPlaceholders(text: string, opts: SeoOptions): string {
   return text.replaceAll('%SITE_URL%', opts.siteUrl).replaceAll('%BUILD_DATE%', opts.buildDate);
 }
@@ -188,7 +249,7 @@ export function seoPlugin(opts: SeoOptions): Plugin {
       order: 'pre',
       handler(html) {
         const jsonLd = JSON.stringify(buildJsonLd(html, opts.siteUrl), null, 2);
-        const out = applyPlaceholders(html, opts).replace(
+        const out = fillBenchmark(applyPlaceholders(html, opts), pageLang(html)).replace(
           '</head>',
           `  <script type="application/ld+json">\n${jsonLd}\n    </script>\n  </head>`,
         );

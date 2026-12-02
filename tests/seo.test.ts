@@ -197,3 +197,25 @@ describe('措辞', () => {
     }
   });
 });
+
+describe('标签式页面结构', () => {
+  it.each([['中文页', html], ['英文页', htmlEn]])('%s：五个标签面板，导航链接一一对应', (_, page) => {
+    const panels = [...page.matchAll(/class="[^"]*\btab-panel\b[^"]*" id="([^"]+)"/g)].map((m) => m[1]);
+    const tabs = [...page.matchAll(/class="main-tab" id="tab-([^"]+)" href="#([^"]+)"/g)].map((m) => [m[1], m[2]]);
+    expect(panels).toEqual(['analyze', 'benchmark', 'challenge', 'guide', 'faq']);
+    expect(tabs.map(([a, b]) => (a === b ? a : `${a}≠${b}`))).toEqual(panels);
+    // 默认显示“检测文件”；没有脚本时全部显示（只在 .js 下隐藏）
+    expect(page).toMatch(/class="tab-panel active" id="analyze"/);
+    expect(page).toContain("document.documentElement.classList.add('js')");
+  });
+
+  it.each([['zh', html], ['en', htmlEn]] as const)('%s：财报实测的数字在构建时由基准数据填入', async (lang, page) => {
+    const { fillBenchmark } = await import('../seo/plugin');
+    const out = fillBenchmark(page, lang);
+    expect(out).not.toMatch(/%B:/);
+    expect(out).not.toContain('<!--BENCHMARK_TABLE-->');
+    const rows = out.match(/<table[^>]*id="bench-table"[\s\S]*?<\/table>/)![0].match(/<tr><th scope="row">/g) ?? [];
+    expect(rows).toHaveLength(3);
+    expect(out).toMatch(/fact-value">\d+(\.\d)?%</);
+  });
+});

@@ -16,6 +16,7 @@
     <link rel="alternate" hreflang="en" href="%SITE_URL%en/" />
     <link rel="alternate" hreflang="x-default" href="%SITE_URL%" />
     <script>
+      document.documentElement.classList.add('js');
       // 记住的语言偏好：之前选过英文就直接跳到英文页（保留 # 分享数据）
       try {
         if (localStorage.getItem('benford-lang') === 'en') location.replace('en/' + location.hash);
@@ -120,37 +121,44 @@
     </script>
   </head>
   <body>
-    <a class="skip-link" href="#guide">跳到本福特定律说明</a>
+    <a class="skip-link" href="#main">跳到主要内容</a>
     <div class="page">
       <header class="site-header">
         <div class="topbar">
-          <span class="brand">本福特定律检查器</span>
+          <span class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#257de0"/><path d="M7 25V9h4v16zM14 25v-9h4v9zM21 25v-6h4v6z" fill="#fff"/></svg>本福特定律检查器</span>
           <nav class="lang-switch" aria-label="语言 Language">
             <a href="./" data-lang="zh" hreflang="zh-CN" lang="zh-CN" aria-current="page">中文</a>
             <a href="en/" data-lang="en" hreflang="en" lang="en">EN</a>
           </nav>
         </div>
-        <h1>本福特定律在线检测工具：检查文件中的数字分布</h1>
-        <p class="subtitle">
+        <div class="hero">
+          <h1>本福特定律在线检测工具：检查文件中的数字分布</h1>
+          <p class="subtitle">
           上传财务报告、学术论文、统计年鉴、调查数据等文件（PDF、Word、Excel、CSV、TXT），自动提取其中的数字，
           进行首位数字、第二位数字、前两位数字检验，与本福特定律（Benford's Law）的理论分布对比，标出偏离较大、值得复核的部分。
         </p>
-        <p class="privacy">🔒 免费、无需注册；全部在浏览器本地处理，文件不会上传到任何服务器。</p>
-        <nav class="toc" aria-label="页面导航">
-          <a href="#what">什么是本福特定律</a>
-          <a href="#how-to">使用步骤</a>
-          <a href="#methods">检验方法与判定标准</a>
-          <a href="#applicable">适用范围</a>
-          <a href="#history">历史与案例</a>
-          <a href="#faq">常见问题</a>
-          <a href="#challenge">🎯 小挑战</a>
-        </nav>
+          <ul class="features">
+            <li><span class="feat-icon" aria-hidden="true">🔒</span><span><b>本地处理</b><span class="feat-desc">文件只在浏览器中解析，不会上传</span></span></li>
+            <li><span class="feat-icon" aria-hidden="true">📄</span><span><b>多种格式</b><span class="feat-desc">PDF、Word、Excel、CSV、TXT、Markdown</span></span></li>
+            <li><span class="feat-icon" aria-hidden="true">📊</span><span><b>同类报告对比</b><span class="feat-desc">基于 %B:total% 份真实财报的基准</span></span></li>
+            <li><span class="feat-icon" aria-hidden="true">🌐</span><span><b>中英双语</b><span class="feat-desc">支持中英文文件与界面</span></span></li>
+          </ul>
+        </div>
       </header>
 
-      <main>
+      <nav class="main-tabs" aria-label="主要内容">
+        <a class="main-tab" id="tab-analyze" href="#analyze" aria-controls="analyze"><span aria-hidden="true">🔍</span> 检测文件</a>
+        <a class="main-tab" id="tab-benchmark" href="#benchmark" aria-controls="benchmark"><span aria-hidden="true">📊</span> 财报实测</a>
+        <a class="main-tab" id="tab-challenge" href="#challenge" aria-controls="challenge"><span aria-hidden="true">🎯</span> 小挑战</a>
+        <a class="main-tab" id="tab-guide" href="#guide" aria-controls="guide"><span aria-hidden="true">📖</span> 原理与方法</a>
+        <a class="main-tab" id="tab-faq" href="#faq" aria-controls="faq"><span aria-hidden="true">❓</span> 常见问题</a>
+      </nav>
+
+      <main id="main">
+        <div class="tab-panel active" id="analyze" aria-labelledby="tab-analyze">
         <section class="card" id="input-card" aria-label="上传与输入">
           <div class="tabs" role="tablist">
-            <button class="tab active" role="tab" data-input-tab="pdf" aria-selected="true">上传 PDF</button>
+            <button class="tab active" role="tab" data-input-tab="pdf" aria-selected="true">上传文件</button>
             <button class="tab" role="tab" data-input-tab="text" aria-selected="false">粘贴文本</button>
             <button class="tab" role="tab" data-input-tab="demo" aria-selected="false">示例数据</button>
           </div>
@@ -186,8 +194,8 @@
           <noscript><p class="error">本工具需要启用 JavaScript 才能分析文件；下方的本福特定律说明无需 JavaScript 即可阅读。</p></noscript>
         </section>
 
-        <section class="card" id="options-card" aria-labelledby="options-title">
-          <h2 id="options-title">筛选条件</h2>
+        <details class="card options-panel" id="options-card">
+          <summary><h2 id="options-title">筛选条件</h2><span class="muted small">检测标准会根据文件内容自动选择，也可以在这里调整</span></summary>
           <p class="muted small">文件中的年份、日期、页码、附注编号、百分比等不是自然形成的数值，会干扰检验，默认排除。修改后自动重新分析。</p>
           <div class="options">
             <label class="opt">
@@ -219,7 +227,7 @@
               <input type="checkbox" id="opt-dedupe" checked /> 相同数值只计一次
             </label>
           </div>
-        </section>
+        </details>
 
         <section id="results" aria-label="检验结果" hidden>
           <div class="card shared-banner" id="shared-banner" hidden>
@@ -227,75 +235,147 @@
               👋 这是别人分享给你的本福特定律检测结果。链接中只包含数字分布的统计数据，不含原始文件和具体金额。
               <span class="muted small">统计结果仅供参考，不代表数据存在问题。</span>
             </p>
-            <button class="btn primary" id="shared-exit">检测我自己的 PDF →</button>
+            <button class="btn primary" id="shared-exit">检测我自己的文件 →</button>
           </div>
 
           <div class="card verdict" id="verdict" aria-live="polite"></div>
 
           <div class="tiles" id="tiles"></div>
 
-          <section class="card">
-            <div class="card-head">
-              <h2>分布对比</h2>
-              <div class="tabs compact" role="tablist" id="test-tabs">
-                <button class="tab active" role="tab" data-test="first" aria-selected="true">首位数字</button>
-                <button class="tab" role="tab" data-test="second" aria-selected="false">第二位数字</button>
-                <button class="tab" role="tab" data-test="firstTwo" aria-selected="false">前两位数字</button>
-              </div>
-            </div>
-            <p class="muted small" id="test-desc"></p>
-            <div class="legend">
-              <span><span class="swatch swatch-bar"></span>实际分布</span>
-              <span><span class="swatch swatch-line"></span>本福特期望分布</span>
-              <span class="muted">▲▼ 在 1% 水平上显著偏多/偏少</span>
-            </div>
-            <div class="chart" id="chart"></div>
-            <div class="stats" id="stats"></div>
-            <details class="table-details">
-              <summary>查看数据表</summary>
-              <div class="table-wrap"><table class="data-table" id="digit-table"></table></div>
-            </details>
-          </section>
+          <div class="tabs result-tabs" role="tablist" aria-label="检测结果">
+            <button class="tab active" role="tab" data-result-tab="overview" aria-selected="true"><span aria-hidden="true">📈</span> 分布对比</button>
+            <button class="tab local-only" role="tab" data-result-tab="numbers" aria-selected="false"><span aria-hidden="true">🔢</span> 数字明细</button>
+            <button class="tab local-only" role="tab" data-result-tab="details" aria-selected="false"><span aria-hidden="true">🧾</span> 重复与排除</button>
+            <button class="tab" role="tab" data-result-tab="share" aria-selected="false"><span aria-hidden="true">📤</span> 分享结果</button>
+          </div>
 
-          <section class="card share-card" id="share-card" aria-labelledby="share-heading">
-            <h2 id="share-heading">分享检测结果</h2>
-            <label class="opt share-title-row">
-              <span>分享标题</span>
-              <input type="text" id="share-title" maxlength="60" placeholder="例如：2024 年年报、某论文实验数据" />
-            </label>
-            <p class="muted small">
-              🔒 分享链接和图片只包含数字分布的统计结果，不含原始文件、具体金额或上下文。标题默认取文件名，可以修改或清空。
+          <div class="result-panel" data-result-panel="overview">
+            <section class="card">
+              <div class="card-head">
+                <h2>分布对比</h2>
+                <div class="tabs compact" role="tablist" id="test-tabs">
+                  <button class="tab active" role="tab" data-test="first" aria-selected="true">首位数字</button>
+                  <button class="tab" role="tab" data-test="second" aria-selected="false">第二位数字</button>
+                  <button class="tab" role="tab" data-test="firstTwo" aria-selected="false">前两位数字</button>
+                </div>
+              </div>
+              <p class="muted small" id="test-desc"></p>
+              <div class="legend">
+                <span><span class="swatch swatch-bar"></span>实际分布</span>
+                <span><span class="swatch swatch-line"></span>本福特期望分布</span>
+                <span class="muted">▲▼ 在 1% 水平上显著偏多/偏少</span>
+              </div>
+              <div class="chart" id="chart"></div>
+              <div class="stats" id="stats"></div>
+              <details class="table-details">
+                <summary>查看数据表</summary>
+                <div class="table-wrap"><table class="data-table" id="digit-table"></table></div>
+              </details>
+            </section>
+          </div>
+          <div class="result-panel" data-result-panel="numbers" hidden>
+            <section class="card">
+              <div class="card-head">
+                <h2 id="numbers-title">提取到的数字</h2>
+                <div class="btn-row">
+                  <button class="btn small" id="clear-filter" hidden>清除筛选</button>
+                  <button class="btn small" id="export-numbers">导出数字 CSV</button>
+                  <button class="btn small" id="export-digits">导出检验结果 CSV</button>
+                </div>
+              </div>
+              <p class="muted small">点击上方图表中的柱子可以筛选以该数字开头的数字，方便回到原文核查（PDF 显示页码，Excel / CSV 显示单元格，Word 显示段落或表格行，TXT / Markdown 显示行号）。</p>
+              <div class="table-wrap tall"><table class="data-table" id="numbers-table"></table></div>
+              <button class="btn small" id="show-more" hidden>显示更多</button>
+            </section>
+          </div>
+          <div class="result-panel" data-result-panel="details" hidden>
+            <section class="card">
+              <h2>重复出现最多的数值</h2>
+              <p class="muted small">同一数值多次出现，通常是合计数、对比数据等正常重复，也可能来自复制粘贴，可结合原文查看。</p>
+              <div class="table-wrap"><table class="data-table" id="dup-table"></table></div>
+            </section>
+
+            <section class="card">
+              <h2>排除明细</h2>
+              <div id="excluded"></div>
+            </section>
+          </div>
+          <div class="result-panel" data-result-panel="share" hidden>
+            <section class="card share-card" id="share-card" aria-labelledby="share-heading">
+              <h2 id="share-heading">分享检测结果</h2>
+              <label class="opt share-title-row">
+                <span>分享标题</span>
+                <input type="text" id="share-title" maxlength="60" placeholder="例如：2024 年年报、某论文实验数据" />
+              </label>
+              <p class="muted small">
+                🔒 分享链接和图片只包含数字分布的统计结果，不含原始文件、具体金额或上下文。标题默认取文件名，可以修改或清空。
+              </p>
+              <div id="share-panel"></div>
+            </section>
+          </div>
+        </section>
+        </div>
+
+        <section class="tab-panel" id="benchmark" aria-labelledby="benchmark-title">
+          <div class="card">
+            <h2 id="benchmark-title">财报实测：%B:total% 份真实财报的数字分布</h2>
+            <p class="lead">
+              为了给财务报告找到合适的比较标准，我们用本工具检测了 %B:quarterly.count% 份随机抽取的 A 股 2025 年三季度报告、
+              %B:annual.count% 份随机抽取的 A 股 2024 年年度报告，以及 %B:foreignAnnual.count% 份境外大型上市公司年报，处理方式与网页完全相同。
             </p>
-            <div id="share-panel"></div>
-          </section>
+            <div class="fact-grid">
+              <div class="fact"><div class="fact-value">%B:quarterly.nigriniNonconform%</div><div class="fact-label">的 A 股三季报，按 Nigrini 首位数字阈值会被判为“不符合”</div></div>
+              <div class="fact"><div class="fact-value">%B:quarterly.significant%</div><div class="fact-label">的 A 股三季报，首位数字偏离在统计上显著（卡方检验 p &lt; 0.01），其余多为样本较小带来的随机波动</div></div>
+              <div class="fact"><div class="fact-value">%B:ratio% 倍</div><div class="fact-label">扣除随机波动后，三季报的典型偏离约为年报的倍数：季报数字少、彼此关联更紧密</div></div>
+              <div class="fact"><div class="fact-value">%B:quarterly.pooled1%</div><div class="fact-label">把全部三季报的数字放在一起，以 1 开头的占比（本福特定律为 30.1%）</div></div>
+            </div>
+          </div>
 
-          <section class="card local-only">
+          <div class="card">
             <div class="card-head">
-              <h2 id="numbers-title">提取到的数字</h2>
-              <div class="btn-row">
-                <button class="btn small" id="clear-filter" hidden>清除筛选</button>
-                <button class="btn small" id="export-numbers">导出数字 CSV</button>
-                <button class="btn small" id="export-digits">导出检验结果 CSV</button>
+              <h3>合计分布：同类报告的全部数字放在一起看</h3>
+              <div class="tabs compact" role="tablist" aria-label="报告类别">
+                <button class="tab active" role="tab" data-bench-class="quarterly" aria-selected="true">A 股三季报</button>
+                <button class="tab" role="tab" data-bench-class="annual" aria-selected="false">A 股年报</button>
+                <button class="tab" role="tab" data-bench-class="foreignAnnual" aria-selected="false">境外公司年报</button>
               </div>
             </div>
-            <p class="muted small">点击上方图表中的柱子可以筛选以该数字开头的数字，方便回到原文核查（PDF 显示页码，Excel / CSV 显示单元格，Word 显示段落或表格行，TXT / Markdown 显示行号）。</p>
-            <div class="table-wrap tall"><table class="data-table" id="numbers-table"></table></div>
-            <button class="btn small" id="show-more" hidden>显示更多</button>
-          </section>
+            <div class="legend">
+              <span><span class="swatch swatch-bar"></span>实际分布（合计）</span>
+              <span><span class="swatch swatch-line"></span>本福特期望分布</span>
+            </div>
+            <div class="chart" id="bench-chart"></div>
+            <p class="muted small">
+              同一类报告的数字合在一起后，首位数字分布与本福特定律非常接近。单份报告的偏离主要来自样本较小，以及小计与合计、
+              本期与上期等数字之间的关联，所以判断单份报告时应与同类报告比较。
+            </p>
+          </div>
 
-          <section class="card local-only">
-            <h2>重复出现最多的数值</h2>
-            <p class="muted small">同一数值多次出现，通常是合计数、对比数据等正常重复，也可能来自复制粘贴，可结合原文查看。</p>
-            <div class="table-wrap"><table class="data-table" id="dup-table"></table></div>
-          </section>
+          <div class="card">
+            <h3>三类报告对比</h3>
+            <!--BENCHMARK_TABLE-->
+            <p>
+              两种常用判断方法在单份报告上都会失真：报告较小时，Nigrini 的 MAD 阈值过于严格（三季报大多会被判为“不符合”）；
+              报告较大时，卡方检验又过于敏感（年报中约 %B:annual.significant% “显著”）。因此本工具对财务报告采用
+              “扣除随机波动后的偏离”与同类报告比较：偏离程度高于 90% 的同类报告且统计上显著时提示“需要关注”，
+              首位数字偏离高于 97.5% 的同类报告时提示“明显偏离”。
+            </p>
+          </div>
 
-          <section class="card local-only">
-            <h2>排除明细</h2>
-            <div id="excluded"></div>
-          </section>
+          <div class="card">
+            <h3>数据与方法</h3>
+            <ul class="method-list">
+              <li><strong>数据来源</strong>：A 股报告来自巨潮资讯网，三季报为 2025 年 10 月至 11 月披露、年报为 2025 年 3 月至 6 月披露，均按固定随机种子抽样；境外报告来自 annualreports.com，为美国、欧洲、日本、澳大利亚的大型上市公司最近一期年报。</li>
+              <li><strong>处理方式</strong>：与网页完全相同，使用默认筛选条件（排除年份、日期、百分比、页码、附注编号，相同数值只计一次）；文字编码无法识别的文件已剔除。</li>
+              <li><strong>偏离指标</strong>：偏差平方和减去随机波动的期望值（无偏估计），不受报告篇幅影响，可以比较大小不同的报告。</li>
+              <li><strong>分类比较</strong>：报告类型从封面文字识别（季度报告 / 年度报告，10-Q / 10-K / 20-F），英文年报与境外公司年报比较。</li>
+            </ul>
+            <p class="muted small">为避免误读，这里只公布汇总统计，不列出具体公司的结果。检测结果仅反映数字分布的统计特征，不代表数据存在问题。</p>
+          </div>
         </section>
 
-        <section class="card challenge" id="challenge" aria-labelledby="challenge-title">
+
+        <section class="card challenge tab-panel" id="challenge" aria-labelledby="challenge-title">
           <h2 id="challenge-title">🎯 小挑战：凭感觉写的数字，能符合本福特定律吗？</h2>
           <p>
             手边没有文件？来试试：凭感觉写下至少 30 个看起来像真实金额或测量值的数字（例如 3,862.50、71,204、455.8），
@@ -311,9 +391,17 @@
           <div id="challenge-result" aria-live="polite" hidden></div>
         </section>
 
-        <article class="card guide" id="guide" aria-labelledby="guide-title">
+        <article class="card guide tab-panel" id="guide" aria-labelledby="guide-title">
           <h2 id="guide-title">本福特定律是什么？如何用它检查数据的数字分布</h2>
           <p class="meta muted small">最后更新：<time datetime="%BUILD_DATE%">%BUILD_DATE%</time></p>
+          <nav class="guide-toc" aria-label="本页目录">
+            <a href="#what">什么是本福特定律</a>
+            <a href="#how-to">使用步骤</a>
+            <a href="#methods">检验方法与判定标准</a>
+            <a href="#applicable">适用范围</a>
+            <a href="#history">历史与案例</a>
+            <a href="#references">参考文献</a>
+          </nav>
 
           <section id="what" aria-labelledby="what-title">
             <h3 id="what-title">什么是本福特定律</h3>
@@ -448,51 +536,6 @@
             </ul>
           </section>
 
-          <section id="faq" aria-labelledby="faq-title">
-            <h3 id="faq-title">常见问题</h3>
-            <div class="faq" id="faq-list">
-              <details class="faq-item" open>
-                <summary>检验结果偏离本福特定律，说明数据有问题吗？</summary>
-                <div class="faq-a">不一定。本福特定律检验只是一种统计筛查：偏离不代表数据有误或存在问题，符合也不代表数据一定准确。数值范围受限、样本较小、数字之间相互关联（如报表中的小计与合计）等数据本身的特点都会导致偏离。检验结果只适合作为进一步复核的参考，需要结合原始资料和具体背景判断。</div>
-              </details>
-              <details class="faq-item">
-                <summary>做本福特定律检验需要多少个数字？</summary>
-                <div class="faq-a">一般至少需要 100 个以上的有效数字，最好超过 500 个；前两位数字检验最好超过 1,000 个。一份上市公司年报的财务报表及附注部分通常包含数千个金额，包含多张数据表的论文或统计资料通常也有数百个数值。</div>
-              </details>
-              <details class="faq-item">
-                <summary>为什么要排除年份、日期、百分比和页码？</summary>
-                <div class="faq-a">这些数字不是自然形成的金额：年份集中在 19xx 和 20xx，页码和附注编号是顺序编号，百分比有固定范围。它们不服从本福特定律，混入后会污染检验结果，因此本工具默认将其排除，并列出每一类被排除的数量。</div>
-              </details>
-              <details class="faq-item">
-                <summary>上传的 PDF 文件安全吗？</summary>
-                <div class="faq-a">安全。本工具是纯前端应用，PDF 使用 PDF.js 在你的浏览器中本地解析和计算，文件内容不会上传到任何服务器，适合分析未公开的报表和审计资料。</div>
-              </details>
-              <details class="faq-item">
-                <summary>扫描版 PDF 可以检测吗？</summary>
-                <div class="faq-a">扫描版 PDF 的内容是图片，没有可提取的文字层。请先用 OCR 工具（如 Adobe Acrobat、WPS 或其他 OCR 软件）将其转换为可搜索的 PDF，再上传分析。工具检测到扫描件时会给出提示。</div>
-              </details>
-              <details class="faq-item">
-                <summary>MAD 和卡方检验的结论不一致怎么办？</summary>
-                <div class="faq-a">以 MAD 为主。卡方检验对样本量非常敏感：样本很大时，微小偏差也会“显著”；样本较小时，MAD 又可能因随机波动超过阈值。本工具综合两者：MAD 超过阈值且卡方在 1% 水平上显著才判定为偏离，否则提示该偏离可能只是抽样误差。</div>
-              </details>
-              <details class="faq-item">
-                <summary>支持哪些文件？英文文件和论文可以吗？</summary>
-                <div class="faq-a">支持。除 PDF 外，还可以直接上传 Word（.doc / .docx）、Excel（.xls / .xlsx）、ODS 和 CSV 文件：Excel 读取单元格的显示值（日期、百分比格式的单元格会被识别并排除），自动跳过 1、2、3… 这样的序号列，结果精确到“Sheet1!B5”这样的单元格；CSV 会自动识别逗号、分号、制表符分隔和 UTF-8 / GBK 编码；Word 读取正文段落和表格，跳过修订中已删除的文字和域代码。也可以上传 TXT 和 Markdown（.md）文件：TXT 会自动识别 UTF-8、UTF-16 和 GBK/GB18030 编码，Markdown 中的链接地址、图片地址和列表序号会被忽略，结果按行号定位。工具可识别中英文文件中的千分位金额（如 1,234,567.89）、括号负数、全角数字以及 RMB、USD、HKD 等货币前缀，并自动排除网址和邮箱中的数字。Excel 或网页中的数据可以复制后用“粘贴文本”功能分析。</div>
-              </details>
-              <details class="faq-item">
-                <summary>除了财务报告，还能检查哪些数据？</summary>
-                <div class="faq-a">只要数据是自然形成、跨越多个数量级的数值，都可以用本福特定律做初步检查，例如学术论文中的实验测量值和统计表、统计年鉴与政府统计数据、人口与地理数据、调查中的金额类数值、发票和报销明细等。上传后工具会根据内容自动选择检测标准：识别为财务报告时与同类报告对比（A 股季报、A 股年报或境外公司年报，按封面识别报告类型），其他数据使用 Nigrini 的通用标准，也可以在“检测标准”中手动切换。</div>
-              </details>
-              <details class="faq-item">
-                <summary>分享检测结果会泄露我的文件吗？</summary>
-                <div class="faq-a">不会。分享链接和分享图只包含各个数字出现次数的统计结果（例如以 1 开头的有多少个），不包含 PDF 文件、具体金额或上下文，统计数据放在链接的 # 片段中，不会发送给服务器。分享标题默认取文件名，可以在分享前修改或清空。</div>
-              </details>
-              <details class="faq-item">
-                <summary>这个工具收费吗？</summary>
-                <div class="faq-a">完全免费，无需注册登录，没有文件大小或次数限制（受浏览器内存限制，数百页的年报通常可在几秒到几十秒内解析完成）。</div>
-              </details>
-            </div>
-          </section>
 
           <section id="references" aria-labelledby="ref-title">
             <h3 id="ref-title">参考文献</h3>
@@ -518,6 +561,52 @@
             </p>
           </section>
         </article>
+
+        <section class="card tab-panel faq-panel" id="faq" aria-labelledby="faq-title">
+          <h2 id="faq-title">常见问题</h2>
+          <div class="faq" id="faq-list">
+            <details class="faq-item" open>
+              <summary>检验结果偏离本福特定律，说明数据有问题吗？</summary>
+              <div class="faq-a">不一定。本福特定律检验只是一种统计筛查：偏离不代表数据有误或存在问题，符合也不代表数据一定准确。数值范围受限、样本较小、数字之间相互关联（如报表中的小计与合计）等数据本身的特点都会导致偏离。检验结果只适合作为进一步复核的参考，需要结合原始资料和具体背景判断。</div>
+            </details>
+            <details class="faq-item">
+              <summary>做本福特定律检验需要多少个数字？</summary>
+              <div class="faq-a">一般至少需要 100 个以上的有效数字，最好超过 500 个；前两位数字检验最好超过 1,000 个。一份上市公司年报的财务报表及附注部分通常包含数千个金额，包含多张数据表的论文或统计资料通常也有数百个数值。</div>
+            </details>
+            <details class="faq-item">
+              <summary>为什么要排除年份、日期、百分比和页码？</summary>
+              <div class="faq-a">这些数字不是自然形成的金额：年份集中在 19xx 和 20xx，页码和附注编号是顺序编号，百分比有固定范围。它们不服从本福特定律，混入后会污染检验结果，因此本工具默认将其排除，并列出每一类被排除的数量。</div>
+            </details>
+            <details class="faq-item">
+              <summary>上传的文件安全吗？</summary>
+              <div class="faq-a">安全。本工具是纯前端应用，文件在你的浏览器中本地解析和计算（PDF 使用 PDF.js，Word、Excel 等使用开源解析库），文件内容不会上传到任何服务器，适合分析未公开的报表和审计资料。</div>
+            </details>
+            <details class="faq-item">
+              <summary>扫描版 PDF 可以检测吗？</summary>
+              <div class="faq-a">扫描版 PDF 的内容是图片，没有可提取的文字层。请先用 OCR 工具（如 Adobe Acrobat、WPS 或其他 OCR 软件）将其转换为可搜索的 PDF，再上传分析。工具检测到扫描件时会给出提示。</div>
+            </details>
+            <details class="faq-item">
+              <summary>MAD 和卡方检验的结论不一致怎么办？</summary>
+              <div class="faq-a">以 MAD 为主。卡方检验对样本量非常敏感：样本很大时，微小偏差也会“显著”；样本较小时，MAD 又可能因随机波动超过阈值。本工具综合两者：MAD 超过阈值且卡方在 1% 水平上显著才判定为偏离，否则提示该偏离可能只是抽样误差。</div>
+            </details>
+            <details class="faq-item">
+              <summary>支持哪些文件？英文文件和论文可以吗？</summary>
+              <div class="faq-a">支持。除 PDF 外，还可以直接上传 Word（.doc / .docx）、Excel（.xls / .xlsx）、ODS 和 CSV 文件：Excel 读取单元格的显示值（日期、百分比格式的单元格会被识别并排除），自动跳过 1、2、3… 这样的序号列，结果精确到“Sheet1!B5”这样的单元格；CSV 会自动识别逗号、分号、制表符分隔和 UTF-8 / GBK 编码；Word 读取正文段落和表格，跳过修订中已删除的文字和域代码。也可以上传 TXT 和 Markdown（.md）文件：TXT 会自动识别 UTF-8、UTF-16 和 GBK/GB18030 编码，Markdown 中的链接地址、图片地址和列表序号会被忽略，结果按行号定位。工具可识别中英文文件中的千分位金额（如 1,234,567.89）、括号负数、全角数字以及 RMB、USD、HKD 等货币前缀，并自动排除网址和邮箱中的数字。Excel 或网页中的数据可以复制后用“粘贴文本”功能分析。</div>
+            </details>
+            <details class="faq-item">
+              <summary>除了财务报告，还能检查哪些数据？</summary>
+              <div class="faq-a">只要数据是自然形成、跨越多个数量级的数值，都可以用本福特定律做初步检查，例如学术论文中的实验测量值和统计表、统计年鉴与政府统计数据、人口与地理数据、调查中的金额类数值、发票和报销明细等。上传后工具会根据内容自动选择检测标准：识别为财务报告时与同类报告对比（A 股季报、A 股年报或境外公司年报，按封面识别报告类型），其他数据使用 Nigrini 的通用标准，也可以在“检测标准”中手动切换。</div>
+            </details>
+            <details class="faq-item">
+              <summary>分享检测结果会泄露我的文件吗？</summary>
+              <div class="faq-a">不会。分享链接和分享图只包含各个数字出现次数的统计结果（例如以 1 开头的有多少个），不包含原始文件、具体金额或上下文，统计数据放在链接的 # 片段中，不会发送给服务器。分享标题默认取文件名，可以在分享前修改或清空。</div>
+            </details>
+            <details class="faq-item">
+              <summary>这个工具收费吗？</summary>
+              <div class="faq-a">完全免费，无需注册登录，没有文件大小或次数限制（受浏览器内存限制，数百页的年报通常可在几秒到几十秒内解析完成）。</div>
+            </details>
+          </div>
+        </section>
       </main>
 
       <footer class="site-footer small muted">

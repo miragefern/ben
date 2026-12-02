@@ -42,6 +42,8 @@ export interface ChartOptions {
   selected: number | null;
   /** 是否可以点击柱子筛选数字（分享结果、挑战中不可用） */
   selectable?: boolean;
+  /** 是否标出显著偏离的数字位（合计数据样本极大，任何微小差异都“显著”，不宜标出） */
+  marks?: boolean;
   onSelect: (digit: number | null) => void;
 }
 
@@ -108,7 +110,7 @@ export function renderChart(container: HTMLElement, result: TestResult, opts: Ch
   // 显著偏离标记（仅 1% 水平显著的位，避免标注过多）
   const marks = el('g', { class: 'marks' }, svg);
   rows.forEach((r, i) => {
-    if (r.significance < 2) return;
+    if (r.significance < 2 || opts.marks === false) return;
     const yy = Math.min(y(r.actual), y(r.expected)) - 8;
     const label = el('text', { x: cx(i), y: yy, class: 'sig-mark', 'text-anchor': 'middle' }, marks);
     label.textContent = r.diff > 0 ? '▲' : '▼';
@@ -135,6 +137,8 @@ export function renderChart(container: HTMLElement, result: TestResult, opts: Ch
       width: band,
       height: plotH,
       class: 'hit',
+      // 可点击筛选时是按钮，否则只是带说明的图形
+      role: opts.selectable === false ? 'img' : 'button',
       tabindex: dense || opts.selectable === false ? -1 : 0,
       'aria-label': tooltipText(r),
     }, hover);

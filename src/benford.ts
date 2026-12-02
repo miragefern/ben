@@ -309,6 +309,23 @@ export interface BenchmarkClass {
   count: number;
   first: number[];
   firstTwo: number[];
+  /** 汇总统计，用于“财报实测”页 */
+  summary?: BenchmarkSummary;
+}
+
+export interface BenchmarkSummary {
+  /** 每份报告有效数字个数的中位数 */
+  medianN: number;
+  /** 首位数字 MAD 的中位数 */
+  medianMad: number;
+  /** 按 Nigrini 首位数字阈值判为“不符合”的比例 */
+  nigriniNonconform: number;
+  /** 首位数字卡方检验在 1% 水平上显著的比例 */
+  significant: number;
+  /** 本工具（财务报告标准）的结论分布 */
+  verdicts: { low: number; medium: number; high: number };
+  /** 全部报告合计的首位数字次数（1–9） */
+  pooledFirst: number[];
 }
 
 /**
