@@ -9,6 +9,8 @@ import {
   digitRange,
   runTestFromCounts,
   overallVerdict,
+  type Standard,
+  type Benchmark,
   type RiskLevel,
   type TestKind,
   type TestResult,
@@ -20,6 +22,7 @@ export type Results = Record<TestKind, TestResult>;
 export interface SharedResult {
   title: string;
   results: Results;
+  standard: Standard;
 }
 
 const VERSION = '1';
@@ -52,9 +55,10 @@ export function cleanTitle(title: string): string {
 }
 
 /** 生成 # 片段（不含 #） */
-export function encodeShare(title: string, results: Results): string {
+export function encodeShare(title: string, results: Results, standard: Standard = 'ledger'): string {
   const params = new URLSearchParams();
   params.set('r', [VERSION, encodeCounts(results.first), encodeCounts(results.firstTwo)].join('_'));
+  if (standard === 'report') params.set('m', 'r');
   const t = cleanTitle(title);
   if (t) params.set('t', t);
   return params.toString();
@@ -88,6 +92,8 @@ export function decodeShare(hash: string): SharedResult | null {
 
   return {
     title: cleanTitle(params.get('t') ?? ''),
+    // 旧链接没有 m 参数，按当时的明细数据标准显示
+    standard: params.get('m') === 'r' ? 'report' : 'ledger',
     results: {
       first: runTestFromCounts('first', firstCounts),
       second: runTestFromCounts('second', secondCounts),
@@ -116,12 +122,22 @@ export function topSpikes(results: Results, limit = 3): number[] {
     .map((r) => r.digit);
 }
 
-export function shareText(title: string, results: Results, url: string): string {
-  const v = overallVerdict(results);
+export function shareText(
+  title: string,
+  results: Results,
+  url: string,
+  standard: Standard = 'ledger',
+  benchmark?: Benchmark,
+): string {
+  const v = overallVerdict(results, standard, benchmark);
   const clean = cleanTitle(title);
   const subject = clean ? t('share.subject', { t: clean }) : t('share.subjectDefault');
   let body: string;
-  switch (v.level) {
+  const icon = { insufficient: 'ℹ️', low: '✅', medium: '⚠️', high: '🚩' }[v.level];
+  if (v.percentiles && v.level !== 'insufficient') {
+    // 财务报告标准：直接使用与基准对比的结论
+    body = `${icon} ${v.title}`;
+  } else switch (v.level) {
     case 'high': {
       const spikes = topSpikes(results);
       body = t('share.high', { spikes: spikes.length ? t('share.highSpikes', { list: joinList(spikes) }) : '' });

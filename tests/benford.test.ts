@@ -9,6 +9,9 @@ import {
   classifyMad,
   overallVerdict,
   zStatistic,
+  percentileOf,
+  structuralMad,
+  type Benchmark,
 } from '../src/benford';
 
 describe('期望分布', () => {
@@ -128,5 +131,48 @@ describe('小样本下的随机波动', () => {
     };
     expect(results.firstTwo.significantDeviation).toBe(false);
     expect(overallVerdict(results).level).toBe('low');
+  });
+});
+
+describe('财务报告标准（与基准对比）', () => {
+  const bench: Benchmark = {
+    period: { zh: '测试报告', en: 'test reports' },
+    count: 100,
+    first: Array.from({ length: 100 }, (_, i) => i / 5000), // 0.000 … 0.0198
+    firstTwo: Array.from({ length: 100 }, (_, i) => i / 20000),
+  };
+
+  it('百分位', () => {
+    expect(percentileOf([1, 2, 3, 4], 0)).toBe(0);
+    expect(percentileOf([1, 2, 3, 4], 2.5)).toBe(50);
+    expect(percentileOf([1, 2, 3, 4], 9)).toBe(100);
+  });
+
+  it('扣除随机波动后的偏离不小于 0，且不超过 MAD', () => {
+    const r = runTest('first', ['1', '2', '3', '4', '5', '6', '7', '8', '9'].flatMap((d) => Array(20).fill(d + '00')));
+    const s = structuralMad(r);
+    expect(s).toBeGreaterThan(0);
+    expect(s).toBeLessThanOrEqual(r.mad);
+  });
+
+  it('服从本福特的数据在基准中处于低位，判为符合', () => {
+    const sigs: string[] = [];
+    let v = 1n;
+    for (let i = 0; i < 1500; i++) {
+      sigs.push(v.toString());
+      v *= 3n;
+    }
+    const results = { first: runTest('first', sigs), second: runTest('second', sigs), firstTwo: runTest('firstTwo', sigs) };
+    const verdict = overallVerdict(results, 'report', bench);
+    expect(verdict.level).toBe('low');
+    expect(verdict.percentiles!.first).toBeLessThan(20);
+  });
+
+  it('首位数字均匀的数据远超基准，判为明显偏离', () => {
+    const sigs: string[] = [];
+    for (let i = 0; i < 2700; i++) sigs.push(`${(i % 9) + 1}${i % 10}${(i * 7) % 10}`);
+    const results = { first: runTest('first', sigs), second: runTest('second', sigs), firstTwo: runTest('firstTwo', sigs) };
+    expect(overallVerdict(results, 'report', bench).level).toBe('high');
+    expect(overallVerdict(results, 'ledger').level).toBe('high');
   });
 });

@@ -276,6 +276,14 @@ textarea {
   gap: 8px;
   font-size: 14px;
 }
+.opt select {
+  font: inherit;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--axis);
+  background: var(--surface);
+  color: var(--text);
+}
 .opt input {
   width: 84px;
   font: inherit;

@@ -183,6 +183,13 @@
           <p class="muted small">Years, dates, page numbers, note references and percentages are not “natural” amounts and would distort the tests, so they are excluded by default. Changes re-run the analysis automatically.</p>
           <div class="options">
             <label class="opt">
+              <span>Standard</span>
+              <select id="opt-standard">
+                <option value="report">Financial report (vs. A-share reports)</option>
+                <option value="ledger">Transaction data (Nigrini)</option>
+              </select>
+            </label>
+            <label class="opt">
               <span>Minimum value</span>
               <input type="number" id="opt-min" min="0" step="1" value="10" />
             </label>
@@ -200,8 +207,8 @@
             <label class="check" title="Amounts in financial statements usually have thousands separators (e.g. 1,234,567.89) or decimals">
               <input type="checkbox" id="opt-amounts" /> Only amount-formatted numbers (separators or decimals)
             </label>
-            <label class="check" title="Count a value only once when it appears in several places (totals, comparatives)">
-              <input type="checkbox" id="opt-dedupe" /> Count identical values once
+            <label class="check" title="Reports repeat the same figures in key data, statements and notes, which distorts the tests. On by default for PDF / Word / text; off for Excel / CSV transaction data">
+              <input type="checkbox" id="opt-dedupe" checked /> Count identical values once
             </label>
           </div>
         </section>

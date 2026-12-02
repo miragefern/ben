@@ -8,7 +8,9 @@ import {
   testLabel,
   type TestKind,
   type TestResult,
+  type Standard,
 } from './benford';
+import { BENCHMARK } from './benchmark';
 import {
   extractNumbers,
   findDuplicates,
@@ -47,6 +49,7 @@ interface Source {
   pages: PageText[];
   likelyScanned: boolean;
   isSample?: boolean;
+  pasted?: boolean;
   /** 定位单位：PDF 按页，TXT / Markdown / 粘贴文本按行，表格按单元格，Word 按段落 / 表格行 */
   unit?: Unit;
   /** 结果卡片中“文档规模”一栏 */
@@ -89,6 +92,8 @@ const state = {
   /** 正在查看他人分享的结果（只有统计数据，没有原始数字） */
   shared: false,
   shareTitle: '',
+  /** 检测标准：财务报告（与 A 股季报基准对比）或明细数据（Nigrini 阈值） */
+  standard: 'report' as Standard,
 };
 
 
@@ -199,7 +204,7 @@ function renderAll(): void {
 
 function renderVerdict(): void {
   const results = state.results!;
-  const v = overallVerdict(results);
+  const v = overallVerdict(results, state.standard, BENCHMARK);
   const icon = { insufficient: 'ℹ️', low: '✅', medium: '⚠️', high: '🚩' }[v.level];
   const label = riskLabel(v.level);
   const scanned = state.source?.likelyScanned ? `<p class="warn">${t('ui.scanned')}</p>` : '';
@@ -337,8 +342,9 @@ function renderNumbers(): void {
 }
 
 function renderDuplicates(): void {
-  const dups = findDuplicates(state.extract!.numbers);
-  const total = state.extract!.numbers.length;
+  // 用去重之前的全部数字统计重复情况
+  const dups = findDuplicates(state.extract!.all);
+  const total = state.extract!.all.length;
   $('dup-table').innerHTML =
     dups.length === 0
       ? `<tbody><tr><td class="muted">${t('dups.none')}</td></tr></tbody>`
@@ -377,13 +383,13 @@ function renderShare(): void {
   const titleInput = $<HTMLInputElement>('share-title');
   if (document.activeElement !== titleInput) titleInput.value = state.shareTitle;
   const title = cleanTitle(state.shareTitle);
-  const url = `${siteUrl()}#${encodeShare(title, results)}`;
-  const v = overallVerdict(results);
+  const url = `${siteUrl()}#${encodeShare(title, results, state.standard)}`;
+  const v = overallVerdict(results, state.standard, BENCHMARK);
   const spikes = topSpikes(results);
   renderSharePanel($('share-panel'), {
     url,
     title: t('share.resultTitle', { t: title || t('share.resultTitleDefault') }),
-    text: shareText(title, results, url),
+    text: shareText(title, results, url, state.standard, BENCHMARK),
     fileName: t('share.fileName', { t: title || 'benford' }),
     card: () =>
       renderShareCard({
@@ -414,6 +420,7 @@ function loadSharedFromHash(): boolean {
   state.source = { name: shared.title || t('shared.name'), pages: [], likelyScanned: false };
   state.extract = null;
   state.results = shared.results;
+  setStandard(shared.standard);
   state.selectedDigit = null;
   setLocalOnly(false);
   $('results').hidden = false;
@@ -505,8 +512,17 @@ function runChallenge(): void {
 // ---------------------------------------------------------------------------
 // 数据源
 
+function setStandard(standard: Standard): void {
+  state.standard = standard;
+  $<HTMLSelectElement>('opt-standard').value = standard;
+}
+
 function loadSource(source: Source): void {
   state.source = source;
+  // 文档类（PDF、Word、文本、示例报表）按财务报告标准；Excel / CSV / 粘贴内容多为明细数据
+  setStandard(source.unit === 'cell' || source.pasted ? 'ledger' : 'report');
+  // 报告类文件（PDF、Word、文本）默认相同数值只计一次；Excel / CSV 多为明细数据，重复金额本身有意义，默认不去重
+  $<HTMLInputElement>('opt-dedupe').checked = source.unit !== 'cell';
   updateUnitLabels();
   state.shareTitle = source.isSample ? source.name : source.name.replace(/\.[^.]+$/, '');
   showError(null);
@@ -676,6 +692,7 @@ $('text-analyze').addEventListener('click', () => {
   }
   loadSource({
     name: t('src.pasted'),
+    pasted: true,
     pages: textToLines(text, 'txt'),
     likelyScanned: false,
     unit: 'line',
@@ -693,6 +710,15 @@ $('demo-fabricated').addEventListener('click', () =>
 document
   .querySelectorAll<HTMLInputElement>('#options-card input')
   .forEach((input) => input.addEventListener('change', () => analyze()));
+
+// 切换检测标准只影响结论，不需要重新提取数字
+$<HTMLSelectElement>('opt-standard').addEventListener('change', (e) => {
+  state.standard = (e.target as HTMLSelectElement).value as Standard;
+  if (state.results) {
+    renderVerdict();
+    renderShare();
+  }
+});
 
 $('clear-filter').addEventListener('click', () => {
   state.selectedDigit = null;

@@ -79,7 +79,8 @@ describe('数字提取', () => {
 
   it('重复数值统计', () => {
     const r = run('1,000 2,000 1,000 1,000 2,000 3,000');
-    const d = findDuplicates(r.numbers);
+    const d = findDuplicates(r.all); // 默认去重后，重复统计基于去重前的全部数字
+    expect(r.numbers).toHaveLength(3);
     expect(d[0]).toMatchObject({ raw: '1,000', count: 3 });
     expect(d[1]).toMatchObject({ raw: '2,000', count: 2 });
   });
@@ -94,5 +95,19 @@ describe('示例数据', () => {
     const fr = runTest('first', fabricated.numbers.map((n) => n.sig));
     expect(['close', 'acceptable']).toContain(nr.conformity);
     expect(fr.conformity).toBe('nonconformity');
+  });
+});
+
+describe('PDF 页眉页脚页码', () => {
+  it('首末行单独的页码被识别为页码', async () => {
+    const { markPageNumberLines } = await import('../src/pdftext');
+    const text = markPageNumberLines('15\n资产负债表\n货币资金 12,345.00\n- 16 -');
+    expect(text.split('\n')[0]).toBe('第 15 页');
+    expect(text.split('\n')[3]).toBe('第 16 页');
+    const r = extractNumbers([{ page: 15, text }], DEFAULT_OPTIONS);
+    expect(r.numbers.map((n) => n.raw)).toEqual(['12,345.00']);
+    expect(r.excluded.ordinal).toBe(2);
+    // 正文中间单独成行的数字不受影响
+    expect(markPageNumberLines('标题\n说明\n12\n合计\n结尾')).toBe('标题\n说明\n12\n合计\n结尾');
   });
 });

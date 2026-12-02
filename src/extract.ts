@@ -41,7 +41,9 @@ export const DEFAULT_OPTIONS: ExtractOptions = {
   excludeYears: true,
   excludeDates: true,
   amountsOnly: false,
-  dedupe: false,
+  // 报告类文件中同一数字常在多处重复出现（主要指标、报表、附注、本期与年初至今等），
+  // 重复计数违背本福特检验“观测相互独立”的前提，默认只计一次（表格明细数据由界面改为不去重）
+  dedupe: true,
 };
 
 export interface ExtractedNumber {
@@ -70,6 +72,8 @@ export function excludeLabel(reason: ExcludeReason): string {
 
 export interface ExtractResult {
   numbers: ExtractedNumber[];
+  /** 去重之前的全部数字（用于重复数值分析） */
+  all: ExtractedNumber[];
   excluded: Record<ExcludeReason, number>;
   totalCandidates: number;
 }
@@ -150,6 +154,7 @@ export function extractNumbers(pages: PageText[], opts: ExtractOptions = DEFAULT
     duplicate: 0,
   };
   const numbers: ExtractedNumber[] = [];
+  const all: ExtractedNumber[] = [];
   const seen = new Set<string>();
   let totalCandidates = 0;
 
@@ -252,6 +257,15 @@ export function extractNumbers(pages: PageText[], opts: ExtractOptions = DEFAULT
         continue;
       }
 
+      const item: ExtractedNumber = {
+        raw,
+        value,
+        sig,
+        page,
+        loc: unit.label ?? String(page),
+        context: unit.context ?? contextAround(text, start, end),
+      };
+      all.push(item);
       if (opts.dedupe) {
         const key = String(value);
         if (seen.has(key)) {
@@ -261,18 +275,11 @@ export function extractNumbers(pages: PageText[], opts: ExtractOptions = DEFAULT
         seen.add(key);
       }
 
-      numbers.push({
-        raw,
-        value,
-        sig,
-        page,
-        loc: unit.label ?? String(page),
-        context: unit.context ?? contextAround(text, start, end),
-      });
+      numbers.push(item);
     }
   }
 
-  return { numbers, excluded, totalCandidates };
+  return { numbers, all, excluded, totalCandidates };
 }
 
 export interface DuplicateEntry {

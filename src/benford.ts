@@ -6,7 +6,7 @@
  * 本模块是纯函数，不依赖浏览器环境，便于测试。
  */
 
-import { t, fmtInt, joinList } from './i18n';
+import { t, fmtInt, joinList, getLang } from './i18n';
 
 export type TestKind = 'first' | 'second' | 'firstTwo';
 
@@ -266,35 +266,127 @@ function gammaQContinuedFraction(a: number, x: number): number {
 
 export type RiskLevel = 'insufficient' | 'low' | 'medium' | 'high';
 
+/** 检测标准：财务报告与同类报告对比；明细数据使用 Nigrini 的 MAD 阈值 */
+export type Standard = 'report' | 'ledger';
+
 export interface Verdict {
   level: RiskLevel;
   title: string;
   points: string[];
+  /** 财务报告标准下，各检验的偏离程度在基准报告中的百分位（0–100） */
+  percentiles?: { first: number; firstTwo: number };
 }
 
 export const MIN_SAMPLE = 100;
 export const GOOD_SAMPLE = 500;
 
 /**
- * 综合三项检验给出结论。以 MAD 为主要依据（Nigrini 推荐：样本量大时
- * 卡方检验过于敏感，几乎总会“显著”），卡方与 Z 检验作为辅助信息。
+ * 扣除抽样随机波动后的偏离（“结构性偏离”）：
+ * 观测到的 MAD 近似由真实偏离与随机波动两部分组成，S = √(MAD² − 期望随机 MAD²)。
+ * 它基本不随样本量变化，便于比较大小不同的报告。
  */
-export function overallVerdict(results: Record<TestKind, TestResult>): Verdict {
-  const first = results.first;
-  const firstTwo = results.firstTwo;
-  const second = results.second;
-  const points: string[] = [];
+export function structuralMad(r: TestResult): number {
+  return Math.sqrt(Math.max(r.mad ** 2 - r.expectedMad ** 2, 0));
+}
 
-  if (first.n < MIN_SAMPLE) {
-    return {
-      level: 'insufficient',
-      title: t('verdict.insufficient.title'),
-      points: [
-        t('verdict.insufficient.p1', { n: first.n, min: MIN_SAMPLE, good: GOOD_SAMPLE }),
-        t('verdict.insufficient.p2'),
-      ],
-    };
+/** 基准：一组真实报告的结构性偏离（已排序） */
+export interface Benchmark {
+  /** 基准说明，如“2025 年三季度报告” */
+  period: { zh: string; en: string };
+  count: number;
+  first: number[];
+  firstTwo: number[];
+}
+
+/** x 在已排序数组中的百分位：基准中偏离程度低于 x 的报告所占比例（0–100） */
+export function percentileOf(sorted: number[], x: number): number {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid] < x) lo = mid + 1;
+    else hi = mid;
   }
+  return sorted.length ? (lo / sorted.length) * 100 : 0;
+}
+
+/** 财务报告标准的分级阈值（百分位），由基准数据确定，见 src/benchmark.ts */
+export const REPORT_LEVELS = { medium: 90, high: 97.5 };
+
+function spikePoint(firstTwo: TestResult): string | null {
+  const spikes = firstTwo.rows
+    .filter((r) => r.significance === 2 && r.diff > 0)
+    .sort((a, b) => b.z - a.z)
+    .slice(0, 5);
+  if (!spikes.length) return null;
+  const list = joinList(
+    spikes.map((s) =>
+      t('verdict.spikeItem', { d: s.digit, a: `${(s.actual * 100).toFixed(2)}%`, e: `${(s.expected * 100).toFixed(2)}%` }),
+    ),
+  );
+  return t('verdict.spikes', { list });
+}
+
+function insufficient(n: number): Verdict {
+  return {
+    level: 'insufficient',
+    title: t('verdict.insufficient.title'),
+    points: [t('verdict.insufficient.p1', { n, min: MIN_SAMPLE, good: GOOD_SAMPLE }), t('verdict.insufficient.p2')],
+  };
+}
+
+/**
+ * 综合结论。
+ * - ledger（明细数据）：以 Nigrini 的 MAD 阈值为主要依据，卡方检验排除抽样误差。
+ * - report（财务报告）：与真实报告基准比较扣除随机波动后的偏离程度。
+ */
+export function overallVerdict(
+  results: Record<TestKind, TestResult>,
+  standard: Standard = 'ledger',
+  benchmark?: Benchmark,
+): Verdict {
+  if (results.first.n < MIN_SAMPLE) return insufficient(results.first.n);
+  // 没有基准数据时退回明细数据标准，避免所有报告都被判为“符合”
+  if (standard === 'report' && benchmark && benchmark.count > 0) return reportVerdict(results, benchmark);
+  return ledgerVerdict(results);
+}
+
+function reportVerdict(results: Record<TestKind, TestResult>, bench: Benchmark): Verdict {
+  const { first, firstTwo } = results;
+  const pct = {
+    first: percentileOf(bench.first, structuralMad(first)),
+    firstTwo: percentileOf(bench.firstTwo, structuralMad(firstTwo)),
+  };
+  // 偏离必须在统计上显著（卡方 1% 水平），否则可能只是抽样误差
+  const effective = (p: number, r: TestResult) => (r.significantDeviation ? p : Math.min(p, REPORT_LEVELS.medium - 1));
+  const worst = Math.max(effective(pct.first, first), effective(pct.firstTwo, firstTwo));
+  const level: RiskLevel = worst >= REPORT_LEVELS.high ? 'high' : worst >= REPORT_LEVELS.medium ? 'medium' : 'low';
+
+  const points = [first, firstTwo].map((r) =>
+    t('verdict.report.line', {
+      test: testLabel(r.kind),
+      mad: r.mad.toFixed(4),
+      s: structuralMad(r).toFixed(4),
+      pct: Math.round(r.kind === 'first' ? pct.first : pct.firstTwo),
+      conf: conformityLabel(r.conformity),
+    }) + t('verdict.end'),
+  );
+  if (level !== 'low') {
+    const spikes = spikePoint(firstTwo);
+    if (spikes) points.push(spikes);
+  }
+  points.push(t('verdict.report.about', { count: bench.count, period: getLang() === 'en' ? bench.period.en : bench.period.zh }));
+  return {
+    level,
+    title: t(level === 'high' ? 'verdict.report.high' : level === 'medium' ? 'verdict.report.medium' : 'verdict.report.low'),
+    points,
+    percentiles: pct,
+  };
+}
+
+function ledgerVerdict(results: Record<TestKind, TestResult>): Verdict {
+  const { first, second, firstTwo } = results;
+  const points: string[] = [];
 
   // MAD 超阈值但卡方不显著时，偏离可以用抽样随机波动解释，不据此升级风险
   const score = (r: TestResult) => {
@@ -323,28 +415,11 @@ export function overallVerdict(results: Record<TestKind, TestResult>): Verdict {
     points.push(line + t('verdict.end'));
   }
 
-  const spikes = firstTwo.rows
-    .filter((r) => r.significance === 2 && r.diff > 0)
-    .sort((a, b) => b.z - a.z)
-    .slice(0, 5);
-  if (spikes.length > 0) {
-    const list = joinList(
-      spikes.map((s) =>
-        t('verdict.spikeItem', {
-          d: s.digit,
-          a: `${(s.actual * 100).toFixed(2)}%`,
-          e: `${(s.expected * 100).toFixed(2)}%`,
-        }),
-      ),
-    );
-    points.push(t('verdict.spikes', { list }));
-  }
-
-  if (first.n < GOOD_SAMPLE) {
-    points.push(t('verdict.smallSample', { n: fmtInt(first.n), good: GOOD_SAMPLE }));
-  }
+  const spikes = spikePoint(firstTwo);
+  if (spikes) points.push(spikes);
+  if (first.n < GOOD_SAMPLE) points.push(t('verdict.smallSample', { n: fmtInt(first.n), good: GOOD_SAMPLE }));
+  points.push(t('verdict.ledger.about'));
 
   const title = t(level === 'high' ? 'verdict.high' : level === 'medium' ? 'verdict.medium' : 'verdict.low');
-
   return { level, title, points };
 }

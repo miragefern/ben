@@ -39,6 +39,13 @@ describe('分享链接编码', () => {
     expect(d.results.second.rows.map((x) => x.count)).toEqual(r.second.rows.map((x) => x.count));
   });
 
+  it('检测标准随链接传递；旧链接按明细数据标准', () => {
+    const r = resultsFor('natural');
+    expect(decodeShare(encodeShare('x', r, 'report'))!.standard).toBe('report');
+    expect(decodeShare(encodeShare('x', r, 'ledger'))!.standard).toBe('ledger');
+    expect(decodeShare(encodeShare('x', r).replace('&m=r', ''))!.standard).toBe('ledger');
+  });
+
   it('链接很短，只含统计数据', () => {
     const hash = encodeShare('标题', resultsFor('natural'));
     expect(hash.length).toBeLessThan(600);
