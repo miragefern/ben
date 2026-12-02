@@ -9,12 +9,14 @@ import {
   type TestKind,
   type TestResult,
   type Standard,
+  type DocInfo,
 } from './benford';
 import { BENCHMARK } from './benchmark';
 import {
   extractNumbers,
   findDuplicates,
   looksLikeFinancialReport,
+  detectDocInfo,
   DEFAULT_OPTIONS,
   excludeLabel,
   type ExtractOptions,
@@ -50,6 +52,8 @@ interface Source {
   pages: PageText[];
   likelyScanned: boolean;
   isSample?: boolean;
+  /** 文字编码无法识别、已跳过的页码（PDF） */
+  garbledPages?: number[];
   /** 定位单位：PDF 按页，TXT / Markdown / 粘贴文本按行，表格按单元格，Word 按段落 / 表格行 */
   unit?: Unit;
   /** 结果卡片中“文档规模”一栏 */
@@ -94,6 +98,8 @@ const state = {
   shareTitle: '',
   /** 检测标准：财务报告（与 A 股季报基准对比）或明细数据（Nigrini 阈值） */
   standard: 'report' as Standard,
+  /** 报告类型与语言，决定与哪类报告对比 */
+  doc: undefined as DocInfo | undefined,
 };
 
 
@@ -204,10 +210,17 @@ function renderAll(): void {
 
 function renderVerdict(): void {
   const results = state.results!;
-  const v = overallVerdict(results, state.standard, BENCHMARK);
+  const v = overallVerdict(results, state.standard, BENCHMARK, state.doc);
   const icon = { insufficient: 'ℹ️', low: '✅', medium: '🔎', high: '⚠️' }[v.level];
   const label = riskLabel(v.level);
-  const scanned = state.source?.likelyScanned ? `<p class="warn">${t('ui.scanned')}</p>` : '';
+  const garbled = state.source?.garbledPages ?? [];
+  const scanned = state.source?.likelyScanned
+    ? `<p class="warn">${t('ui.scanned')}</p>`
+    : garbled.length && garbled.length >= state.source!.pages.length / 2
+      ? `<p class="warn">${t('ui.garbledAll')}</p>`
+      : garbled.length
+        ? `<p class="warn">${t('ui.garbled', { n: garbled.length, pages: joinList(garbled.slice(0, 20)) + (garbled.length > 20 ? '…' : '') })}</p>`
+        : '';
   const el = $('verdict');
   el.className = `card verdict verdict-${v.level}`;
   el.innerHTML = `
@@ -383,13 +396,13 @@ function renderShare(): void {
   const titleInput = $<HTMLInputElement>('share-title');
   if (document.activeElement !== titleInput) titleInput.value = state.shareTitle;
   const title = cleanTitle(state.shareTitle);
-  const url = `${siteUrl()}#${encodeShare(title, results, state.standard)}`;
-  const v = overallVerdict(results, state.standard, BENCHMARK);
+  const url = `${siteUrl()}#${encodeShare(title, results, state.standard, state.doc)}`;
+  const v = overallVerdict(results, state.standard, BENCHMARK, state.doc);
   const spikes = topSpikes(results);
   renderSharePanel($('share-panel'), {
     url,
     title: t('share.resultTitle', { t: title || t('share.resultTitleDefault') }),
-    text: shareText(title, results, url, state.standard, BENCHMARK),
+    text: shareText(title, results, url, state.standard, BENCHMARK, state.doc),
     fileName: t('share.fileName', { t: title || 'benford' }),
     card: () =>
       renderShareCard({
@@ -420,6 +433,7 @@ function loadSharedFromHash(): boolean {
   state.source = { name: shared.title || t('shared.name'), pages: [], likelyScanned: false };
   state.extract = null;
   state.results = shared.results;
+  state.doc = shared.doc;
   setStandard(shared.standard);
   state.selectedDigit = null;
   setLocalOnly(false);
@@ -521,6 +535,7 @@ function loadSource(source: Source): void {
   state.source = source;
   // 内容像财务报告（且不是逐条明细的表格数据）时与 A 股定期报告对比，其他数据用通用标准
   setStandard(source.unit !== 'cell' && looksLikeFinancialReport(source.pages) ? 'report' : 'ledger');
+  state.doc = detectDocInfo(source.pages);
   // 报告类文件（PDF、Word、文本）默认相同数值只计一次；Excel / CSV 多为明细数据，重复金额本身有意义，默认不去重
   $<HTMLInputElement>('opt-dedupe').checked = source.unit !== 'cell';
   updateUnitLabels();
@@ -619,6 +634,7 @@ async function handleFile(file: File): Promise<void> {
       name: file.name,
       pages: res.pages,
       likelyScanned: res.likelyScanned,
+      garbledPages: res.garbledPages,
       unit: 'page',
       stat: { label: t('tile.pages'), value: intFmt(res.pageCount) },
     });

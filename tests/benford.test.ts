@@ -139,11 +139,12 @@ describe('小样本下的随机波动', () => {
 describe('财务报告标准（与基准对比）', () => {
   const cls = (scale: number) => ({
     label: { zh: '测试报告', en: 'test reports' },
+    desc: { zh: '100 份测试报告', en: '100 test reports' },
     count: 100,
     first: Array.from({ length: 100 }, (_, i) => (i / 100) * 0.005 * scale), // D²：0 … 0.005
     firstTwo: Array.from({ length: 100 }, (_, i) => (i / 100) * 0.0005 * scale),
   });
-  const bench: Benchmark = { annualMinN: 1000, quarterly: cls(1), annual: cls(0.2) };
+  const bench: Benchmark = { annualMinN: 1000, quarterly: cls(1), annual: cls(0.2), foreignAnnual: cls(0.5) };
 
   it('扣除随机波动后的偏离 D² 与样本量无关（无偏）', () => {
     // 首位数字完全均匀：真实 D² = Σ(1/9 − p)² ≈ 0.0542
@@ -154,9 +155,27 @@ describe('财务报告标准（与基准对比）', () => {
     }
   });
 
-  it('按样本量选择季报或年报基准', () => {
+  it('按封面识别的报告类型选择基准，无法识别时按样本量', () => {
     expect(benchmarkClass(bench, 300)).toBe(bench.quarterly);
     expect(benchmarkClass(bench, 3000)).toBe(bench.annual);
+    // 篇幅较长的季报（如同时披露两套准则数据）仍与季报比较
+    expect(benchmarkClass(bench, 3000, { kind: 'quarterly', lang: 'zh' })).toBe(bench.quarterly);
+    expect(benchmarkClass(bench, 300, { kind: 'annual', lang: 'zh' })).toBe(bench.annual);
+    expect(benchmarkClass(bench, 3000, { kind: 'annual', lang: 'en' })).toBe(bench.foreignAnnual);
+    expect(benchmarkClass(bench, 3000, { kind: null, lang: 'en' })).toBe(bench.foreignAnnual);
+  });
+
+  it('只有前两位数字偏高时最多判为“需要关注”', () => {
+    // 首位数字完全符合，前两位数字集中在少数组合
+    const sigs: string[] = [];
+    for (let d = 1; d <= 9; d++) {
+      const count = Math.round(2000 * Math.log10(1 + 1 / d));
+      for (let i = 0; i < count; i++) sigs.push(`${d}${i % 2 === 0 ? '0' : '5'}0`);
+    }
+    const results = { first: runTest('first', sigs), second: runTest('second', sigs), firstTwo: runTest('firstTwo', sigs) };
+    const v = overallVerdict(results, 'report', bench, { kind: 'quarterly', lang: 'zh' });
+    expect(v.percentiles!.firstTwo).toBe(100);
+    expect(v.level).toBe('medium');
   });
 
   it('百分位', () => {

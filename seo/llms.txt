@@ -23,7 +23,7 @@
 
 本工具有两种检测标准，并根据文件内容自动选择：
 
-- 财务报告：与随机抽取的 A 股定期报告基准对比“扣除随机波动后的 MAD”，给出“偏离程度高于百分之多少的同类报告”。报告中的数字相互关联且多处重复，直接套用为交易明细制定的 Nigrini 阈值会过于严格。
+- 财务报告：与同类报告对比“扣除随机波动后的偏离”（偏差平方和的无偏估计，与样本量无关），给出“偏离程度高于百分之多少的同类报告”。基准分三类：200 份随机抽取的 A 股 2025 年三季报、120 份随机抽取的 A 股 2024 年年报、38 份境外大型公司年报；报告类型从封面识别。实测在 200 份随机 A 股三季报中，70% 按 Nigrini 首位数字阈值会被判为“不符合”，而统计上显著偏离的只有约 11%，因此直接套用为交易明细制定的阈值过于严格。
 - 通用数据（Nigrini 2012，MAD 平均绝对偏差）：适用于论文数据、统计数据、交易明细等：
 
 - 首位数字：≤0.006 高度符合；0.006–0.012 可接受；0.012–0.015 勉强符合；>0.015 不符合。
@@ -68,7 +68,7 @@ Benford's Law Checker (%SITE_URL%en/) is a free, privacy-first web app that extr
 - Reports mean absolute deviation (MAD) with Nigrini's (2012) conformity ranges (first digit: ≤0.006 close, ≤0.012 acceptable, ≤0.015 marginal, >0.015 nonconformity), plus chi-square, Kolmogorov–Smirnov and per-digit Z statistics.
 - Small-sample correction: a deviation is reported only when MAD exceeds the threshold and chi-square is significant at the 1% level.
 - Excludes years, dates, percentages, page numbers and note references automatically (Chinese and English formats); click any digit to list matching amounts with page number and context.
-- Two standards, chosen automatically from the content: financial reports are compared with a benchmark of randomly sampled A-share periodic reports (MAD net of sampling noise); other data uses Nigrini's general MAD thresholds.
+- Two standards, chosen automatically from the content: financial reports are compared with similar reports (200 random A-share 2025 Q3 reports, 120 random A-share 2024 annual reports, 38 large non-A-share annual reports; report type read from the cover) using a bias-corrected deviation that does not depend on sample size; other data uses Nigrini's general MAD thresholds.
 - Share images and links carry only digit-count statistics; every shared item states that the result is statistical screening only.
 - A deviation from Benford's Law does not mean the data is wrong; bounded data, assigned numbers, small samples and interdependent figures (subtotals and totals) do not follow it strictly.
 

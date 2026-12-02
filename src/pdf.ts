@@ -5,7 +5,7 @@
 import * as pdfjs from 'pdfjs-dist';
 import type { TextItem } from 'pdfjs-dist/types/src/display/api';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import type { PageText } from './extract';
+import { isGarbledText, type PageText } from './extract';
 import { joinTextItems, markPageNumberLines } from './pdftext';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -21,6 +21,8 @@ export interface PdfTextResult {
   pageCount: number;
   /** 文本过少，可能是扫描件（没有文本层） */
   likelyScanned: boolean;
+  /** 文字编码无法识别、已跳过的页码 */
+  garbledPages: number[];
 }
 
 export async function extractPdfText(
@@ -36,13 +38,18 @@ export async function extractPdfText(
   const doc = await task.promise;
 
   const pages: PageText[] = [];
+  const garbledPages: number[] = [];
   let totalChars = 0;
   try {
     for (let i = 1; i <= doc.numPages; i++) {
       const page = await doc.getPage(i);
       const content = await page.getTextContent();
       const items = content.items.filter((it): it is TextItem => 'str' in it);
-      const text = markPageNumberLines(joinTextItems(items));
+      let text = markPageNumberLines(joinTextItems(items));
+      if (isGarbledText(text)) {
+        garbledPages.push(i);
+        text = '';
+      }
       totalChars += text.replace(/\s/g, '').length;
       pages.push({ page: i, text });
       page.cleanup();
@@ -55,6 +62,7 @@ export async function extractPdfText(
   return {
     pages,
     pageCount: pages.length,
-    likelyScanned: totalChars < pages.length * 30,
+    likelyScanned: totalChars < pages.length * 30 && garbledPages.length < pages.length / 2,
+    garbledPages,
   };
 }

@@ -11,6 +11,7 @@ import {
   overallVerdict,
   type Standard,
   type Benchmark,
+  type DocInfo,
   type RiskLevel,
   type TestKind,
   type TestResult,
@@ -23,6 +24,7 @@ export interface SharedResult {
   title: string;
   results: Results;
   standard: Standard;
+  doc?: DocInfo;
 }
 
 const VERSION = '1';
@@ -55,13 +57,22 @@ export function cleanTitle(title: string): string {
 }
 
 /** 生成 # 片段（不含 #） */
-export function encodeShare(title: string, results: Results, standard: Standard = 'ledger'): string {
+export function encodeShare(title: string, results: Results, standard: Standard = 'ledger', doc?: DocInfo): string {
   const params = new URLSearchParams();
   params.set('r', [VERSION, encodeCounts(results.first), encodeCounts(results.firstTwo)].join('_'));
-  if (standard === 'report') params.set('m', 'r');
+  if (standard === 'report') {
+    params.set('m', 'r');
+    // 报告类型与语言决定对比的基准类别：q / a / x（未识别）+ z / e
+    if (doc) params.set('c', (doc.kind ? doc.kind[0] : 'x') + (doc.lang === 'en' ? 'e' : 'z'));
+  }
   const t = cleanTitle(title);
   if (t) params.set('t', t);
   return params.toString();
+}
+
+function decodeDoc(c: string | null): DocInfo | undefined {
+  if (!c || !/^[qax][ze]$/.test(c)) return undefined;
+  return { kind: c[0] === 'q' ? 'quarterly' : c[0] === 'a' ? 'annual' : null, lang: c[1] === 'e' ? 'en' : 'zh' };
 }
 
 /** 解析 # 片段；格式不对时返回 null */
@@ -94,6 +105,7 @@ export function decodeShare(hash: string): SharedResult | null {
     title: cleanTitle(params.get('t') ?? ''),
     // 旧链接没有 m 参数，按当时的明细数据标准显示
     standard: params.get('m') === 'r' ? 'report' : 'ledger',
+    doc: decodeDoc(params.get('c')),
     results: {
       first: runTestFromCounts('first', firstCounts),
       second: runTestFromCounts('second', secondCounts),
@@ -128,8 +140,9 @@ export function shareText(
   url: string,
   standard: Standard = 'ledger',
   benchmark?: Benchmark,
+  doc?: DocInfo,
 ): string {
-  const v = overallVerdict(results, standard, benchmark);
+  const v = overallVerdict(results, standard, benchmark, doc);
   const clean = cleanTitle(title);
   const subject = clean ? t('share.subject', { t: clean }) : t('share.subjectDefault');
   let body: string;

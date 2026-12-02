@@ -129,3 +129,23 @@ describe('行末数字', () => {
     expect(r.numbers.map((n) => n.raw)).toEqual(['9,560.23', '1,234.00', '5,678']);
   });
 });
+
+describe('文件信息识别', () => {
+  it('报告类型与语言', async () => {
+    const { detectDocInfo } = await import('../src/extract');
+    const pg = (...texts: string[]) => texts.map((text, i) => ({ page: i + 1, text }));
+    expect(detectDocInfo(pg('中国石油天然气股份有限公司\n2025年第三季度报告'))).toEqual({ kind: 'quarterly', lang: 'zh' });
+    expect(detectDocInfo(pg('贵州茅台酒股份有限公司\n2024年年度报告'))).toEqual({ kind: 'annual', lang: 'zh' });
+    expect(detectDocInfo(pg('2025年半年度报告'))).toEqual({ kind: 'annual', lang: 'zh' });
+    expect(detectDocInfo(pg('UNITED STATES SECURITIES AND EXCHANGE COMMISSION\nFORM 10-K\nAnnual report pursuant to'))).toEqual({ kind: 'annual', lang: 'en' });
+    expect(detectDocInfo(pg('FORM 10-Q\nQuarterly report pursuant to Section 13'))).toEqual({ kind: 'quarterly', lang: 'en' });
+    expect(detectDocInfo(pg('实验数据汇总表'))).toEqual({ kind: null, lang: 'zh' });
+  });
+
+  it('识别文字编码损坏的页面', async () => {
+    const { isGarbledText } = await import('../src/extract');
+    expect(isGarbledText('H;?D<EH9;I\x01?D<EHC7J?ED\x01H?IA\x017D:\x01I;9KH?JO\x01C7D7=;C;DJ\x01FH79J?9;I\x017D:\x019ECFB')).toBe(true);
+    expect(isGarbledText('Oracle Corpora\x00on reported total revenues of 57,399 million for the fiscal year')).toBe(false);
+    expect(isGarbledText('营业收入 1,234,567.89 元，同比增长 12.3%，归属于上市公司股东的净利润 98,765.43 元')).toBe(false);
+  });
+});

@@ -46,6 +46,14 @@ describe('分享链接编码', () => {
     expect(decodeShare(encodeShare('x', r).replace('&m=r', ''))!.standard).toBe('ledger');
   });
 
+  it('报告类型与语言随链接传递', () => {
+    const r = resultsFor('natural');
+    expect(decodeShare(encodeShare('x', r, 'report', { kind: 'quarterly', lang: 'zh' }))!.doc).toEqual({ kind: 'quarterly', lang: 'zh' });
+    expect(decodeShare(encodeShare('x', r, 'report', { kind: null, lang: 'en' }))!.doc).toEqual({ kind: null, lang: 'en' });
+    expect(decodeShare(encodeShare('x', r, 'report'))!.doc).toBeUndefined();
+    expect(decodeShare(encodeShare('x', r, 'report') + '&c=zz')!.doc).toBeUndefined();
+  });
+
   it('链接很短，只含统计数据', () => {
     const hash = encodeShare('标题', resultsFor('natural'));
     expect(hash.length).toBeLessThan(600);

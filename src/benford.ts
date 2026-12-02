@@ -302,25 +302,37 @@ export function excessDeviation(r: TestResult): number {
 
 /** 一类真实报告的 D²（已排序） */
 export interface BenchmarkClass {
-  /** 说明，如“2025 年三季度报告” */
+  /** 简称，如“A 股三季报” */
   label: { zh: string; en: string };
+  /** 完整说明，如“200 份随机抽取的 A 股 2025 年三季度报告” */
+  desc: { zh: string; en: string };
   count: number;
   first: number[];
   firstTwo: number[];
 }
 
 /**
- * 财务报告基准。季度报告与年度报告的数字结构不同（年报附注项目多、数值多样，
- * 偏离明显更小），所以分别比较：有效数字达到 annualMinN 个的按年报比较。
+ * 财务报告基准。季度报告与年度报告的数字结构不同（年报附注项目多、数值多样，偏离明显更小），
+ * 境外公司年报的结构也与 A 股不同（没有母公司报表等），所以分类比较。
  */
 export interface Benchmark {
+  /** 无法从封面判断报告类型时，有效数字达到该数量按年报处理 */
   annualMinN: number;
   quarterly: BenchmarkClass;
   annual: BenchmarkClass;
+  foreignAnnual: BenchmarkClass;
 }
 
-export function benchmarkClass(bench: Benchmark, n: number): BenchmarkClass {
-  return n >= bench.annualMinN ? bench.annual : bench.quarterly;
+/** 文件信息：报告类型从封面文字识别（null 表示无法识别），语言按汉字比例判断 */
+export interface DocInfo {
+  kind: 'quarterly' | 'annual' | null;
+  lang: 'zh' | 'en';
+}
+
+export function benchmarkClass(bench: Benchmark, n: number, doc?: DocInfo): BenchmarkClass {
+  const kind = doc?.kind ?? (n >= bench.annualMinN ? 'annual' : 'quarterly');
+  if (kind === 'annual' && doc?.lang === 'en' && bench.foreignAnnual.count > 0) return bench.foreignAnnual;
+  return kind === 'annual' ? bench.annual : bench.quarterly;
 }
 
 /** x 在已排序数组中的百分位：基准中偏离程度低于 x 的报告所占比例（0–100） */
@@ -369,27 +381,35 @@ export function overallVerdict(
   results: Record<TestKind, TestResult>,
   standard: Standard = 'ledger',
   benchmark?: Benchmark,
+  doc?: DocInfo,
 ): Verdict {
   if (results.first.n < MIN_SAMPLE) return insufficient(results.first.n);
-  // 没有基准数据时退回明细数据标准，避免所有报告都被判为“符合”
-  if (standard === 'report' && benchmark && benchmarkClass(benchmark, results.first.n).count > 0) {
-    return reportVerdict(results, benchmark);
+  // 没有基准数据时退回通用标准，避免所有报告都被判为“符合”
+  if (standard === 'report' && benchmark && benchmarkClass(benchmark, results.first.n, doc).count > 0) {
+    return reportVerdict(results, benchmarkClass(benchmark, results.first.n, doc));
   }
   return ledgerVerdict(results);
 }
 
-function reportVerdict(results: Record<TestKind, TestResult>, bench: Benchmark): Verdict {
+function reportVerdict(results: Record<TestKind, TestResult>, cls: BenchmarkClass): Verdict {
   const { first, firstTwo } = results;
-  const cls = benchmarkClass(bench, first.n);
-  const clsLabel = getLang() === 'en' ? cls.label.en : cls.label.zh;
+  const en = getLang() === 'en';
+  const clsLabel = en ? cls.label.en : cls.label.zh;
   const pct = {
     first: percentileOf(cls.first, excessDeviation(first)),
     firstTwo: percentileOf(cls.firstTwo, excessDeviation(firstTwo)),
   };
   // 偏离必须在统计上显著（卡方 1% 水平），否则可能只是抽样误差
   const effective = (p: number, r: TestResult) => (r.significantDeviation ? p : Math.min(p, REPORT_LEVELS.medium - 1));
-  const worst = Math.max(effective(pct.first, first), effective(pct.firstTwo, firstTwo));
-  const level: RiskLevel = worst >= REPORT_LEVELS.high ? 'high' : worst >= REPORT_LEVELS.medium ? 'medium' : 'low';
+  const e1 = effective(pct.first, first);
+  const e12 = effective(pct.firstTwo, firstTwo);
+  // 保守判定：“明显偏离”需要首位数字证据足够强，或两项检验都偏高；只有前两位数字偏高时最多“需要关注”
+  const level: RiskLevel =
+    e1 >= REPORT_LEVELS.high || (e12 >= REPORT_LEVELS.high && e1 >= REPORT_LEVELS.medium)
+      ? 'high'
+      : Math.max(e1, e12) >= REPORT_LEVELS.medium
+        ? 'medium'
+        : 'low';
 
   const points = [first, firstTwo].map((r) =>
     t('verdict.report.line', {
@@ -404,7 +424,7 @@ function reportVerdict(results: Record<TestKind, TestResult>, bench: Benchmark):
     const spikes = spikePoint(firstTwo);
     if (spikes) points.push(spikes);
   }
-  points.push(t('verdict.report.about', { count: cls.count, period: clsLabel }));
+  points.push(t('verdict.report.about', { desc: en ? cls.desc.en : cls.desc.zh }));
   return {
     level,
     title: t(level === 'high' ? 'verdict.report.high' : level === 'medium' ? 'verdict.report.medium' : 'verdict.report.low'),
