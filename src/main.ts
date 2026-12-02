@@ -14,6 +14,7 @@ import { BENCHMARK } from './benchmark';
 import {
   extractNumbers,
   findDuplicates,
+  looksLikeFinancialReport,
   DEFAULT_OPTIONS,
   excludeLabel,
   type ExtractOptions,
@@ -49,7 +50,6 @@ interface Source {
   pages: PageText[];
   likelyScanned: boolean;
   isSample?: boolean;
-  pasted?: boolean;
   /** 定位单位：PDF 按页，TXT / Markdown / 粘贴文本按行，表格按单元格，Word 按段落 / 表格行 */
   unit?: Unit;
   /** 结果卡片中“文档规模”一栏 */
@@ -205,7 +205,7 @@ function renderAll(): void {
 function renderVerdict(): void {
   const results = state.results!;
   const v = overallVerdict(results, state.standard, BENCHMARK);
-  const icon = { insufficient: 'ℹ️', low: '✅', medium: '⚠️', high: '🚩' }[v.level];
+  const icon = { insufficient: 'ℹ️', low: '✅', medium: '🔎', high: '⚠️' }[v.level];
   const label = riskLabel(v.level);
   const scanned = state.source?.likelyScanned ? `<p class="warn">${t('ui.scanned')}</p>` : '';
   const el = $('verdict');
@@ -375,7 +375,7 @@ const PILL_COLORS = {
   insufficient: STATUS_COLORS.neutral,
   low: STATUS_COLORS.good,
   medium: STATUS_COLORS.warning,
-  high: STATUS_COLORS.critical,
+  high: STATUS_COLORS.serious,
 };
 
 function renderShare(): void {
@@ -493,7 +493,7 @@ function runChallenge(): void {
         eyebrow: t('ch.eyebrow'),
         title: t('ch.cardTitle', { n: r.n }),
         pill: r.caught
-          ? { text: t('ch.pillCaught'), color: STATUS_COLORS.critical }
+          ? { text: t('ch.pillCaught'), color: STATUS_COLORS.serious }
           : { text: t('ch.pillPassed'), color: STATUS_COLORS.good },
         headline: t('ch.headline', { ones }),
         first: r.first,
@@ -519,8 +519,8 @@ function setStandard(standard: Standard): void {
 
 function loadSource(source: Source): void {
   state.source = source;
-  // 文档类（PDF、Word、文本、示例报表）按财务报告标准；Excel / CSV / 粘贴内容多为明细数据
-  setStandard(source.unit === 'cell' || source.pasted ? 'ledger' : 'report');
+  // 内容像财务报告（且不是逐条明细的表格数据）时与 A 股定期报告对比，其他数据用通用标准
+  setStandard(source.unit !== 'cell' && looksLikeFinancialReport(source.pages) ? 'report' : 'ledger');
   // 报告类文件（PDF、Word、文本）默认相同数值只计一次；Excel / CSV 多为明细数据，重复金额本身有意义，默认不去重
   $<HTMLInputElement>('opt-dedupe').checked = source.unit !== 'cell';
   updateUnitLabels();
@@ -692,7 +692,6 @@ $('text-analyze').addEventListener('click', () => {
   }
   loadSource({
     name: t('src.pasted'),
-    pasted: true,
     pages: textToLines(text, 'txt'),
     likelyScanned: false,
     unit: 'line',

@@ -133,7 +133,7 @@ export function shareText(
   const clean = cleanTitle(title);
   const subject = clean ? t('share.subject', { t: clean }) : t('share.subjectDefault');
   let body: string;
-  const icon = { insufficient: 'ℹ️', low: '✅', medium: '⚠️', high: '🚩' }[v.level];
+  const icon = { insufficient: 'ℹ️', low: '✅', medium: '🔎', high: '⚠️' }[v.level];
   if (v.percentiles && v.level !== 'insufficient') {
     // 财务报告标准：直接使用与基准对比的结论
     body = `${icon} ${v.title}`;

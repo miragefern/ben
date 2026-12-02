@@ -1,11 +1,11 @@
 # 本福特定律检查器（Benford's Law Checker）
 
-> 免费的本福特定律在线检测工具：在浏览器中提取 PDF 年报、财务报表中的金额，进行首位数字、第二位数字和前两位数字检验，与本福特标准分布对比，输出 MAD、卡方检验等指标并定位可疑数字。文件只在本地处理，不会上传。
+> 免费的本福特定律在线检测工具：在浏览器中提取财务报告、学术论文、统计资料等文件（PDF、Word、Excel、CSV、TXT）中的数字，进行首位数字、第二位数字和前两位数字检验，与本福特理论分布对比，输出 MAD、卡方检验等指标并标出偏离较大的数字。文件只在本地处理，不会上传。
 
 - 网址：%SITE_URL%（中文） / %SITE_URL%en/（English）
 - 语言：简体中文、English
 - 价格：免费，无需注册
-- 隐私：纯前端应用，PDF 使用 PDF.js 在浏览器内解析，不上传服务器
+- 隐私：纯前端应用，文件在浏览器内解析，不上传服务器
 - 最后更新：%BUILD_DATE%
 - 源代码：https://github.com/miragefern/ben
 
@@ -15,10 +15,16 @@
 - 首位数字期望比例：1 = 30.1%，2 = 17.6%，3 = 12.5%，4 = 9.7%，5 = 7.9%，6 = 6.7%，7 = 5.8%，8 = 5.1%，9 = 4.6%。
 - 第二位数字期望比例：0 = 12.0%，1 = 11.4%，2 = 10.9%，3 = 10.4%，4 = 10.0%，5 = 9.7%，6 = 9.3%，7 = 9.0%，8 = 8.8%，9 = 8.5%。
 - 前两位数字（10–99）期望比例：P(dd) = log10(1 + 1/dd)，例如 10 约 4.14%，99 约 0.44%。
-- 用途：会计金额通常服从该定律，人为编造的数字往往分布过于均匀或偏爱某些数字，因此审计和法务会计用它筛查舞弊线索。
-- 局限：偏离不等于造假；有上下限的数据、编号、百分比、样本量过小（少于约 100 个）的数据本来就不服从该定律。
+- 用途：会计金额、统计数据、科研测量值等自然形成的数值通常服从该定律；凭感觉填写的数字往往分布过于均匀或偏爱某些数字。因此审计、统计和科研领域常把它作为数据质量的初步筛查工具。
+- 常见应用：财务报告、学术论文中的实验数据与统计表、统计年鉴与政府统计、人口与地理数据、调查中的金额类数值、发票与报销明细。
+- 局限：偏离不代表数据有误或存在问题，符合也不代表数据一定准确；有上下限的数据、编号、百分比、样本量过小（少于约 100 个）、数字相互关联（如报表中的小计与合计）的数据本来就不严格服从该定律。
 
-## 判定标准（Nigrini 2012，MAD 平均绝对偏差）
+## 判定标准
+
+本工具有两种检测标准，并根据文件内容自动选择：
+
+- 财务报告：与随机抽取的 A 股定期报告基准对比“扣除随机波动后的 MAD”，给出“偏离程度高于百分之多少的同类报告”。报告中的数字相互关联且多处重复，直接套用为交易明细制定的 Nigrini 阈值会过于严格。
+- 通用数据（Nigrini 2012，MAD 平均绝对偏差）：适用于论文数据、统计数据、交易明细等：
 
 - 首位数字：≤0.006 高度符合；0.006–0.012 可接受；0.012–0.015 勉强符合；>0.015 不符合。
 - 第二位数字：≤0.008 高度符合；0.008–0.010 可接受；0.010–0.012 勉强符合；>0.012 不符合。
@@ -27,13 +33,13 @@
 
 ## 工具功能
 
-- 上传 PDF、Word（.doc / .docx）、Excel（.xls / .xlsx）、ODS、CSV、TXT 或 Markdown 文件，或粘贴文本；Excel 读取单元格显示值，识别并排除日期、百分比格式单元格和序号列，结果精确到单元格（如 Sheet1!B5）；TXT 自动识别 UTF-8 / UTF-16 / GBK 编码，文本文件按行号定位；内置“自然数据 / 编造数据”示例。
-- 自动排除年份、日期、百分比、页码、附注编号、型号和代码、网址和邮箱；可设置最小数值、页码范围、仅统计金额格式、相同数值去重。
+- 上传 PDF、Word（.doc / .docx）、Excel（.xls / .xlsx）、ODS、CSV、TXT 或 Markdown 文件，或粘贴文本；Excel 读取单元格显示值，识别并排除日期、百分比格式单元格和序号列，结果精确到单元格（如 Sheet1!B5）；TXT 自动识别 UTF-8 / UTF-16 / GBK 编码，文本文件按行号定位；内置“自然数据 / 非自然数据”示例。
+- 自动排除年份、日期、百分比、页码（含页眉页脚）、附注编号、型号和代码、网址和邮箱；报告类文件中重复出现的同一数值默认只计一次；可设置最小数值、页码范围、仅统计金额格式。
 - 三种检验的对比图（实际分布 vs 本福特期望分布），MAD、卡方检验与 p 值、K-S 检验、逐位 Z 检验。
-- 低 / 中 / 高风险综合结论，列出显著偏多的前两位数字组合。
-- 点击任意数字列出对应金额及页码、上下文；重复数值分析；CSV 导出。
+- 综合结论分为“符合 / 需要关注 / 明显偏离”，并列出出现得明显偏多的前两位数字组合。
+- 点击任意数字列出对应数值及位置、上下文；重复数值分析；CSV 导出。
 - 分享：生成带二维码的分享图（1080×1350），分享链接只携带数字分布统计，对方打开即可看到同样的图表和结论；支持系统分享、微信、微博、X、LinkedIn 等。
-- 小挑战“你能骗过本福特定律吗？”：凭感觉编 30 个以上数字，看是否被识破，并可分享挑战结果：%SITE_URL%#challenge
+- 小挑战“凭感觉写的数字，能符合本福特定律吗？”：写下 30 个以上数字，看它们是否接近本福特分布，并可分享结果：%SITE_URL%#challenge
 
 ## 页面
 
@@ -56,12 +62,13 @@
 
 ## English summary
 
-Benford's Law Checker (%SITE_URL%en/) is a free, privacy-first web app that extracts numbers from PDF, Word, Excel, CSV, TXT and Markdown financial reports in the browser (nothing is uploaded) and runs Benford's Law first-digit, second-digit and first-two-digits tests.
+Benford's Law Checker (%SITE_URL%en/) is a free, privacy-first web app that extracts numbers from financial reports, research papers and statistical files (PDF, Word, Excel, CSV, TXT, Markdown) in the browser (nothing is uploaded) and runs Benford's Law first-digit, second-digit and first-two-digits tests.
 
 - Benford's Law: in many naturally occurring data sets spanning several orders of magnitude, the first digit d occurs with probability P(d) = log10(1 + 1/d): 1 = 30.1%, 2 = 17.6%, 3 = 12.5%, 4 = 9.7%, 5 = 7.9%, 6 = 6.7%, 7 = 5.8%, 8 = 5.1%, 9 = 4.6%.
 - Reports mean absolute deviation (MAD) with Nigrini's (2012) conformity ranges (first digit: ≤0.006 close, ≤0.012 acceptable, ≤0.015 marginal, >0.015 nonconformity), plus chi-square, Kolmogorov–Smirnov and per-digit Z statistics.
 - Small-sample correction: a deviation is reported only when MAD exceeds the threshold and chi-square is significant at the 1% level.
 - Excludes years, dates, percentages, page numbers and note references automatically (Chinese and English formats); click any digit to list matching amounts with page number and context.
-- Share images and links carry only digit-count statistics; every shared item states that the result is statistical screening, not evidence of fraud.
-- A deviation from Benford's Law is not proof of fraud; bounded data, assigned numbers and small samples do not follow it.
+- Two standards, chosen automatically from the content: financial reports are compared with a benchmark of randomly sampled A-share periodic reports (MAD net of sampling noise); other data uses Nigrini's general MAD thresholds.
+- Share images and links carry only digit-count statistics; every shared item states that the result is statistical screening only.
+- A deviation from Benford's Law does not mean the data is wrong; bounded data, assigned numbers, small samples and interdependent figures (subtotals and totals) do not follow it strictly.
 

@@ -16,6 +16,7 @@
   --good-text: #006c10;
   --warning: #fbb315;
   --serious: #f18a59;
+  --serious: #f18a59;
   --critical: #dc3c3d;
   --mark-bg: #fff1b8;
   font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -312,7 +313,7 @@ textarea {
   border-left-color: var(--warning);
 }
 .verdict-high {
-  border-left-color: var(--critical);
+  border-left-color: var(--serious);
 }
 .verdict-insufficient {
   border-left-color: var(--axis);
@@ -347,7 +348,7 @@ textarea {
   border-color: var(--warning);
 }
 .status-high {
-  border-color: var(--critical);
+  border-color: var(--serious);
 }
 .status-insufficient {
   border-color: var(--axis);
@@ -568,7 +569,7 @@ textarea {
   background: var(--warning);
 }
 .conf-nonconformity::before {
-  background: var(--critical);
+  background: var(--serious);
 }
 
 /* Tables */

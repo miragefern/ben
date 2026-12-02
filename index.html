@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>本福特定律在线检测工具 - PDF财报数字造假分析 | Benford's Law Checker</title>
+    <title>本福特定律在线检测工具 - 文件数字分布分析 | Benford's Law Checker</title>
     <meta
       name="description"
-      content="免费的本福特定律（Benford's Law）在线检测工具：上传PDF年报或财务报表，自动提取金额，进行首位数字、第二位数字、前两位数字检验，与标准分布对比，输出MAD、卡方检验结果并定位可疑数字。文件仅在浏览器本地处理，不会上传。"
+      content="免费的本福特定律（Benford's Law）在线检测工具：上传财务报告、学术论文、统计资料等 PDF、Word、Excel 文件，自动提取数字，进行首位、第二位、前两位数字检验，与理论分布对比，标出偏离较大、值得复核的部分。文件仅在浏览器本地处理。"
     />
-    <meta name="keywords" content="本福特定律,本福特定律检验,Benford定律,首位数字定律,财务造假识别,财报造假检测,审计分析工具,PDF数字分析,Benford's Law,MAD检验,舞弊审计" />
+    <meta name="keywords" content="本福特定律,本福特定律检验,Benford定律,首位数字定律,数字分布分析,数据质量检查,审计分析工具,财务报告分析,科研数据检查,统计数据检验,PDF数字分析,Benford's Law,MAD检验" />
     <meta name="author" content="本福特定律检查器" />
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
     <link rel="canonical" href="%SITE_URL%" />
@@ -33,16 +33,16 @@
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:site_name" content="本福特定律检查器" />
-    <meta property="og:title" content="本福特定律在线检测工具 - PDF财报数字造假分析" />
-    <meta property="og:description" content="上传PDF财报，一键检验数字分布是否符合本福特定律，定位可疑金额。免费、无需注册、文件不上传。" />
+    <meta property="og:title" content="本福特定律在线检测工具 - 文件数字分布分析" />
+    <meta property="og:description" content="上传财务报告、论文、统计资料等文件，一键检验数字分布是否符合本福特定律，标出偏离较大的数字。免费、无需注册、文件不上传。" />
     <meta property="og:url" content="%SITE_URL%" />
     <meta property="og:image" content="%SITE_URL%og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="本福特定律检查器：实际数字分布与本福特标准分布对比图" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="本福特定律在线检测工具 - PDF财报数字造假分析" />
-    <meta name="twitter:description" content="上传PDF财报，一键检验数字分布是否符合本福特定律，定位可疑金额。" />
+    <meta name="twitter:title" content="本福特定律在线检测工具 - 文件数字分布分析" />
+    <meta name="twitter:description" content="上传财务报告、论文、统计资料等文件，一键检验数字分布是否符合本福特定律。" />
     <meta name="twitter:image" content="%SITE_URL%og-image.png" />
 
     <!-- 图标与 PWA -->
@@ -75,9 +75,9 @@
             "name": "本福特定律检查器",
             "alternateName": ["Benford's Law Checker", "本福特定律在线检测工具"],
             "url": "%SITE_URL%",
-            "description": "在浏览器中提取 PDF 财报中的数字，进行首位数字、第二位数字和前两位数字的本福特定律检验，与标准分布对比并定位可疑金额。",
+            "description": "在浏览器中提取财务报告、学术论文、统计资料等文件中的数字，进行首位数字、第二位数字和前两位数字的本福特定律检验，与理论分布对比并标出偏离较大的数字。",
             "applicationCategory": "FinanceApplication",
-            "applicationSubCategory": "审计分析 / 财务舞弊检测",
+            "applicationSubCategory": "数据分析 / 审计分析 / 数据质量检查",
             "operatingSystem": "任何支持现代浏览器的系统",
             "browserRequirements": "需要启用 JavaScript",
             "inLanguage": "zh-CN",
@@ -96,14 +96,15 @@
               "MAD 平均绝对偏差与 Nigrini 符合度分级",
               "卡方检验、K-S 检验、逐位 Z 检验",
               "自动排除年份、日期、百分比、页码、附注编号",
-              "点击定位可疑数字及其页码与上下文",
+              "点击定位偏离较大的数字及其页码与上下文",
+              "财务报告可与 A 股定期报告基准对比",
               "重复数值分析与 CSV 导出"
             ]
           },
           {
             "@type": "Article",
             "@id": "%SITE_URL%#guide",
-            "headline": "本福特定律是什么？如何用它检测财报数字造假",
+            "headline": "本福特定律是什么？如何用它检查数据的数字分布",
             "about": { "@type": "Thing", "name": "本福特定律", "sameAs": ["https://zh.wikipedia.org/wiki/%E6%9C%AC%E7%A6%8F%E7%89%B9%E5%AE%9A%E5%BE%8B", "https://en.wikipedia.org/wiki/Benford%27s_law"] },
             "inLanguage": "zh-CN",
             "datePublished": "2026-11-29",
@@ -129,10 +130,10 @@
             <a href="en/" data-lang="en" hreflang="en" lang="en">EN</a>
           </nav>
         </div>
-        <h1>本福特定律在线检测工具：PDF 财报数字造假分析</h1>
+        <h1>本福特定律在线检测工具：检查文件中的数字分布</h1>
         <p class="subtitle">
-          上传 PDF（如上市公司年报、财务报表、审计底稿），自动提取其中的金额，进行首位数字、第二位数字、前两位数字检验，
-          与本福特定律（Benford's Law）的标准分布对比，找出可疑的偏离。
+          上传财务报告、学术论文、统计年鉴、调查数据等文件（PDF、Word、Excel、CSV、TXT），自动提取其中的数字，
+          进行首位数字、第二位数字、前两位数字检验，与本福特定律（Benford's Law）的理论分布对比，标出偏离较大、值得复核的部分。
         </p>
         <p class="privacy">🔒 免费、无需注册；全部在浏览器本地处理，文件不会上传到任何服务器。</p>
         <nav class="toc" aria-label="页面导航">
@@ -177,7 +178,7 @@
             <p class="muted">用随机生成的模拟报表体验工具（不对应任何真实公司）：</p>
             <div class="btn-row">
               <button class="btn" id="demo-natural">自然数据（应符合本福特定律）</button>
-              <button class="btn" id="demo-fabricated">编造数据（模拟人为捏造）</button>
+              <button class="btn" id="demo-fabricated">非自然数据（模拟凭感觉填写的数字）</button>
             </div>
           </div>
 
@@ -187,7 +188,7 @@
 
         <section class="card" id="options-card" aria-labelledby="options-title">
           <h2 id="options-title">筛选条件</h2>
-          <p class="muted small">财报中的年份、日期、页码、附注编号、百分比等并非“自然”数据，会干扰检验，默认排除。修改后自动重新分析。</p>
+          <p class="muted small">文件中的年份、日期、页码、附注编号、百分比等不是自然形成的数值，会干扰检验，默认排除。修改后自动重新分析。</p>
           <div class="options">
             <label class="opt">
               <span>检测标准</span>
@@ -224,7 +225,7 @@
           <div class="card shared-banner" id="shared-banner" hidden>
             <p>
               👋 这是别人分享给你的本福特定律检测结果。链接中只包含数字分布的统计数据，不含原始文件和具体金额。
-              <span class="muted small">统计筛查结果仅供参考，不代表存在造假。</span>
+              <span class="muted small">统计结果仅供参考，不代表数据存在问题。</span>
             </p>
             <button class="btn primary" id="shared-exit">检测我自己的 PDF →</button>
           </div>
@@ -260,7 +261,7 @@
             <h2 id="share-heading">分享检测结果</h2>
             <label class="opt share-title-row">
               <span>分享标题</span>
-              <input type="text" id="share-title" maxlength="60" placeholder="例如：某公司 2024 年年报" />
+              <input type="text" id="share-title" maxlength="60" placeholder="例如：2024 年年报、某论文实验数据" />
             </label>
             <p class="muted small">
               🔒 分享链接和图片只包含数字分布的统计结果，不含原始文件、具体金额或上下文。标题默认取文件名，可以修改或清空。
@@ -284,7 +285,7 @@
 
           <section class="card local-only">
             <h2>重复出现最多的数值</h2>
-            <p class="muted small">同一金额异常频繁地出现，可能是正常的合计/对比数，也可能是复制或编造数据的迹象。</p>
+            <p class="muted small">同一数值多次出现，通常是合计数、对比数据等正常重复，也可能来自复制粘贴，可结合原文查看。</p>
             <div class="table-wrap"><table class="data-table" id="dup-table"></table></div>
           </section>
 
@@ -295,15 +296,15 @@
         </section>
 
         <section class="card challenge" id="challenge" aria-labelledby="challenge-title">
-          <h2 id="challenge-title">🎯 小挑战：你能编出骗过本福特定律的“假账”吗？</h2>
+          <h2 id="challenge-title">🎯 小挑战：凭感觉写的数字，能符合本福特定律吗？</h2>
           <p>
-            手边没有 PDF？来试试：凭感觉编至少 30 个看起来像财报金额的数字（例如 3,862.50、71,204、455.8），
-            用空格、逗号或换行分隔。看看本福特定律能不能识破你。
+            手边没有文件？来试试：凭感觉写下至少 30 个看起来像真实金额或测量值的数字（例如 3,862.50、71,204、455.8），
+            用空格、逗号或换行分隔，看看它们是否符合本福特定律。
           </p>
           <label for="challenge-input" class="visually-hidden">输入你编的数字</label>
           <textarea id="challenge-input" rows="5" placeholder="3,862.50  71,204  455.8  9,310  …"></textarea>
           <div class="btn-row challenge-actions">
-            <button class="btn primary" id="challenge-go">看看能不能骗过它</button>
+            <button class="btn primary" id="challenge-go">检验我的数字</button>
             <span id="challenge-count" class="muted small" aria-live="polite">已输入 0 个数字，还差 30 个</span>
           </div>
           <p class="muted small">规则：不要复制真实数据，也不要用随机数生成器，全凭手打。数字只在你的浏览器中计算。</p>
@@ -311,7 +312,7 @@
         </section>
 
         <article class="card guide" id="guide" aria-labelledby="guide-title">
-          <h2 id="guide-title">本福特定律是什么？如何用它检测财报数字造假</h2>
+          <h2 id="guide-title">本福特定律是什么？如何用它检查数据的数字分布</h2>
           <p class="meta muted small">最后更新：<time datetime="%BUILD_DATE%">%BUILD_DATE%</time></p>
 
           <section id="what" aria-labelledby="what-title">
@@ -324,8 +325,13 @@
             </p>
             <p>
               公司的营业收入、成本费用、应收应付款、资产余额等会计金额，通常是大量交易累加、乘以价格和数量形成的，
-              跨越多个数量级，因此一般符合本福特定律。而人为编造数字时，人们倾向于让各个数字“看起来随机”、分布均匀，
-              或者偏爱某些数字，结果往往偏离本福特分布。这正是审计师和监管机构用它筛查财务舞弊线索的原理。
+              跨越多个数量级，因此一般符合本福特定律。而人们凭感觉填写数字时，往往让各个数字出现得比较均匀，
+              或者偏爱某些数字，结果常常偏离本福特分布。因此审计、统计和科研领域常把它作为数据质量的初步筛查工具，
+              用来找出值得进一步复核的部分。
+            </p>
+            <p>
+              除财务报告外，本福特定律也常用于检查学术论文中的实验测量值和统计表、统计年鉴与政府统计数据、人口与地理数据、
+              调查问卷中的金额类数值，以及发票、报销等明细数据。
             </p>
 
             <div class="table-wrap">
@@ -358,13 +364,13 @@
           </section>
 
           <section id="how-to" aria-labelledby="howto-title">
-            <h3 id="howto-title">如何用本工具检测 PDF 财报</h3>
+            <h3 id="howto-title">如何用本工具检查文件中的数字</h3>
             <ol class="steps" id="howto-steps">
-              <li><strong>上传文件</strong>：点击页面顶部的上传区域，或把年报、财务报表的 PDF、Word、Excel 或 CSV 文件拖进去。文件只在你的浏览器中解析，不会上传。</li>
-              <li><strong>设置页码范围</strong>：年报前半部分多为文字描述，建议把起始页和结束页设为“财务报表及附注”所在的页码。</li>
+              <li><strong>上传文件</strong>：点击页面顶部的上传区域，或把财务报告、论文、统计资料等 PDF、Word、Excel 或 CSV 文件拖进去。文件只在你的浏览器中解析，不会上传。</li>
+              <li><strong>设置页码范围</strong>：正文说明部分的数字往往与核心数据无关，建议把起始页和结束页设为数据表格所在的页码，例如年报的“财务报表及附注”、论文的结果部分。</li>
               <li><strong>检查筛选条件</strong>：工具默认排除年份、日期、百分比、页码和附注编号；如需只统计带千分位的金额，勾选“仅统计金额格式数字”。</li>
-              <li><strong>查看结论与对比图</strong>：在首位数字、第二位数字、前两位数字三张图中对比实际分布与本福特标准分布，并查看 MAD、卡方检验等指标和风险等级。</li>
-              <li><strong>定位可疑数字</strong>：点击偏离明显的柱子，列出所有以该数字开头的金额及其页码和上下文，回到原文逐项核查，也可导出 CSV 做进一步分析。</li>
+              <li><strong>查看结论与对比图</strong>：在首位数字、第二位数字、前两位数字三张图中对比实际分布与本福特标准分布，并查看 MAD、卡方检验等指标和综合结论。</li>
+              <li><strong>定位偏离较大的数字</strong>：点击偏离明显的柱子，列出所有以该数字开头的数值及其位置和上下文，回到原文逐项复核，也可导出 CSV 做进一步分析。</li>
             </ol>
           </section>
 
@@ -376,7 +382,7 @@
               <dt>第二位数字检验</dt>
               <dd>统计第二位有效数字（0–9）。期望分布较平缓，偏差常反映凑整、四舍五入或刻意调整。</dd>
               <dt>前两位数字检验</dt>
-              <dd>统计前两位数字（10–99），是法务会计专家 Mark Nigrini 推荐的最有效检验，能定位到被“偏爱”的具体数字组合，例如刻意压在审批权限（如 50,000 元）之下的 4,8xx、4,9xx 类金额。</dd>
+              <dd>统计前两位数字（10–99），是法务会计专家 Mark Nigrini 推荐的最有效检验，能定位到出现得特别多的具体数字组合，例如集中在审批额度（如 50,000 元）以下的 4,8xx、4,9xx 类金额。</dd>
               <dt>MAD（平均绝对偏差）</dt>
               <dd>各数字实际比例与期望比例之差的绝对值的平均数，是本工具的主要判断依据，不受样本量大小的直接影响。</dd>
               <dt>卡方检验与 Z 检验</dt>
@@ -412,7 +418,9 @@
                   <li>财务报表金额：收入、成本、费用、资产、负债</li>
                   <li>应收应付明细、总账与明细账、费用报销记录</li>
                   <li>销售与采购发票金额、银行流水</li>
-                  <li>纳税申报数据、政府统计数据</li>
+                  <li>纳税申报数据、统计年鉴与政府统计数据</li>
+                  <li>学术论文中的实验测量值、样本统计量和数据表</li>
+                  <li>调查问卷中的收入、支出等金额类数值</li>
                   <li>人口、河流面积、股票成交额等自然或经济数据</li>
                 </ul>
               </div>
@@ -436,7 +444,7 @@
               <li><strong>1938 年</strong>：物理学家弗兰克·本福特（Frank Benford）分析了来自 20 类数据源的 20,229 个数字，验证了这一规律，定律因此以他命名。</li>
               <li><strong>1995 年</strong>：数学家 Theodore Hill 从概率论上解释了为什么从多种不同分布中随机抽取的数据会趋于服从这一规律。</li>
               <li><strong>1990 年代起</strong>：Mark Nigrini 将本福特定律系统地应用于税务稽查和审计，提出首位、第二位、前两位数字检验和 MAD 判定标准，成为法务会计领域的通行方法。</li>
-              <li><strong>2011 年</strong>：Rauch 等学者用本福特定律分析欧盟成员国上报的宏观经济数据，发现希腊数据的偏离程度在各国中最大，与其后被揭露的财政数据问题相吻合。</li>
+              <li><strong>2011 年</strong>：Rauch 等学者用本福特定律分析欧盟成员国上报的宏观经济数据，发现希腊数据的偏离程度在各国中最大，与其后被披露的财政数据问题相吻合。</li>
             </ul>
           </section>
 
@@ -444,12 +452,12 @@
             <h3 id="faq-title">常见问题</h3>
             <div class="faq" id="faq-list">
               <details class="faq-item" open>
-                <summary>本福特定律能证明财报造假吗？</summary>
-                <div class="faq-a">不能。本福特定律检验只是一种筛查手段：偏离不等于造假，符合也不代表没有问题。数据本身的特点（如数值范围受限、样本过小）也会导致偏离。检验结果应作为进一步审计和核查的线索，需要结合原始凭证、业务实质和其他分析程序判断。</div>
+                <summary>检验结果偏离本福特定律，说明数据有问题吗？</summary>
+                <div class="faq-a">不一定。本福特定律检验只是一种统计筛查：偏离不代表数据有误或存在问题，符合也不代表数据一定准确。数值范围受限、样本较小、数字之间相互关联（如报表中的小计与合计）等数据本身的特点都会导致偏离。检验结果只适合作为进一步复核的参考，需要结合原始资料和具体背景判断。</div>
               </details>
               <details class="faq-item">
                 <summary>做本福特定律检验需要多少个数字？</summary>
-                <div class="faq-a">一般至少需要 100 个以上的有效数字，最好超过 500 个；前两位数字检验最好超过 1,000 个。一份上市公司年报的财务报表及附注部分通常包含数千个金额，足够进行检验。</div>
+                <div class="faq-a">一般至少需要 100 个以上的有效数字，最好超过 500 个；前两位数字检验最好超过 1,000 个。一份上市公司年报的财务报表及附注部分通常包含数千个金额，包含多张数据表的论文或统计资料通常也有数百个数值。</div>
               </details>
               <details class="faq-item">
                 <summary>为什么要排除年份、日期、百分比和页码？</summary>
@@ -468,8 +476,12 @@
                 <div class="faq-a">以 MAD 为主。卡方检验对样本量非常敏感：样本很大时，微小偏差也会“显著”；样本较小时，MAD 又可能因随机波动超过阈值。本工具综合两者：MAD 超过阈值且卡方在 1% 水平上显著才判定为偏离，否则提示该偏离可能只是抽样误差。</div>
               </details>
               <details class="faq-item">
-                <summary>支持 Word、Excel、CSV、TXT 和英文财报吗？</summary>
+                <summary>支持哪些文件？英文文件和论文可以吗？</summary>
                 <div class="faq-a">支持。除 PDF 外，还可以直接上传 Word（.doc / .docx）、Excel（.xls / .xlsx）、ODS 和 CSV 文件：Excel 读取单元格的显示值（日期、百分比格式的单元格会被识别并排除），自动跳过 1、2、3… 这样的序号列，结果精确到“Sheet1!B5”这样的单元格；CSV 会自动识别逗号、分号、制表符分隔和 UTF-8 / GBK 编码；Word 读取正文段落和表格，跳过修订中已删除的文字和域代码。也可以上传 TXT 和 Markdown（.md）文件：TXT 会自动识别 UTF-8、UTF-16 和 GBK/GB18030 编码，Markdown 中的链接地址、图片地址和列表序号会被忽略，结果按行号定位。工具可识别中英文文件中的千分位金额（如 1,234,567.89）、括号负数、全角数字以及 RMB、USD、HKD 等货币前缀，并自动排除网址和邮箱中的数字。Excel 或网页中的数据可以复制后用“粘贴文本”功能分析。</div>
+              </details>
+              <details class="faq-item">
+                <summary>除了财务报告，还能检查哪些数据？</summary>
+                <div class="faq-a">只要数据是自然形成、跨越多个数量级的数值，都可以用本福特定律做初步检查，例如学术论文中的实验测量值和统计表、统计年鉴与政府统计数据、人口与地理数据、调查中的金额类数值、发票和报销明细等。上传后工具会根据内容自动选择检测标准：识别为财务报告时与 A 股定期报告对比，其他数据使用 Nigrini 的通用标准，也可以在“检测标准”中手动切换。</div>
               </details>
               <details class="faq-item">
                 <summary>分享检测结果会泄露我的文件吗？</summary>
@@ -497,10 +509,11 @@
             <h3 id="en-title">In English: Benford's Law Checker for PDF financial statements</h3>
             <p class="small"><a href="en/" hreflang="en">Read the full English version →</a></p>
             <p class="small">
-              A free, privacy-first online tool that extracts numbers from PDF annual reports and financial statements in your browser
-              (nothing is uploaded) and runs Benford's Law first-digit, second-digit and first-two-digits tests. It reports the
+              A free, privacy-first online tool that extracts numbers from financial reports, research papers and statistical
+              documents (PDF, Word, Excel, CSV, TXT) in your browser (nothing is uploaded) and runs Benford's Law first-digit,
+              second-digit and first-two-digits tests. It reports the
               mean absolute deviation (MAD) with Nigrini's conformity ranges, chi-square, Kolmogorov–Smirnov and per-digit Z
-              statistics, and lets you click any digit to list the matching amounts with page numbers and context. Years, dates,
+              statistics, and lets you click any digit to list the matching numbers with their location and context. Years, dates,
               percentages, page numbers and note references are excluded automatically.
             </p>
           </section>

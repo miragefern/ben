@@ -142,9 +142,9 @@ describe('SEO 文件', () => {
     expect(out).not.toContain('%SITE_URL%');
     expect(out).toMatch(/^# /);
     expect(out).toContain('## 常见问题');
-    expect(out).toContain('### 本福特定律能证明财报造假吗？');
+    expect(out).toContain('### 检验结果偏离本福特定律，说明数据有问题吗？');
     expect(out).toContain('## FAQ (English)');
-    expect(out).toContain("### Can Benford's Law prove that financial statements are fraudulent?");
+    expect(out).toContain("### If the result deviates from Benford's Law, is something wrong with the data?");
     expect(out).toContain(`${site}en/`);
   });
 
@@ -167,5 +167,33 @@ describe('页面基础 SEO', () => {
     expect(title.length).toBeLessThanOrEqual(60);
     expect(desc.length).toBeGreaterThan(60);
     expect(desc.length).toBeLessThanOrEqual(160);
+  });
+});
+
+describe('措辞', () => {
+  // 页面与分享内容保持中性、克制：不出现“造假”等定性用语
+  const LOADED = /造假|舞弊|欺诈|假账|编造|捏造|伪造|识破|骗过|可疑|作假|fraud|fabricat|suspicious|cook the books|\bfool|manipulat/i;
+  const strip = (text: string) =>
+    text
+      .replace(/id="demo-fabricated"/g, '') // 元素 id
+      .replace(/<cite>Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection<\/cite>/g, '') // 文献标题
+      .replace(/Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection/g, '');
+
+  it.each([
+    ['index.html', html],
+    ['en/index.html', htmlEn],
+    ['seo/llms.txt', readFileSync(join(root, 'seo', 'llms.txt'), 'utf8')],
+    ['public/manifest.webmanifest', readFileSync(join(root, 'public', 'manifest.webmanifest'), 'utf8')],
+  ])('%s 不含定性用语', (_, text) => {
+    const hits = strip(text).split('\n').filter((l) => LOADED.test(l));
+    expect(hits).toEqual([]);
+  });
+
+  it('界面文案字典不含定性用语', async () => {
+    const { ALL_DICTS } = await import('../src/i18n');
+    for (const dict of Object.values(ALL_DICTS)) {
+      const hits = Object.entries(dict).filter(([, v]) => LOADED.test(v));
+      expect(hits).toEqual([]);
+    }
   });
 });

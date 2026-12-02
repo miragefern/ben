@@ -103,12 +103,13 @@ const NUMBER_RE = /(?<![\d.,])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d
 const CURRENCY_PREFIX = /(?:RMB|CNY|USD|HKD|EUR|GBP|JPY|SGD)$/;
 const UNIT_SUFFIX = /^(?:k|m|mn|bn|b|million|billion|thousand)(?![a-z])/i;
 // 附注引用：附注 15、附注五、15、附注七(23)、注释 8，以及表格附注栏中的“七、15”
+// 只匹配同一行内的空白：行末的金额后面紧跟下一行开头的词（如 Employee…、年度…）不能算作单位
 const ORDINAL_BEFORE =
-  /(?:第|#|(?:附注|注释)[一二三四五六七八九十]*\s*[、.．,，]?\s*[（(]?|(?:^|[^一二三四五六七八九十])[一二三四五六七八九十]{1,3}、|\b(?:page|p\.|pp\.|note|notes|item|section|chapter|part|no\.))\s*$/i;
+  /(?:第|#|(?:附注|注释)[一二三四五六七八九十]*\s*[、.．,，]?\s*[（(]?|(?:^|[^一二三四五六七八九十])[一二三四五六七八九十]{1,3}、|\b(?:page|p\.|pp\.|note|notes|item|section|chapter|part|no\.))[ \t　]*$/i;
 // 后面跟着“、”且不是金额列表（15、应收账款 是附注标题序号；1,234、5,678 是金额列表）
 const ORDINAL_AFTER =
-  /^\s*(?:页|章|节|条|项|款|号|名|届|次|期|季度|个月|天|日|周|年|、(?!\s*\d)|(?:months?|years?|weeks?|days?|employees?|times)\b)/i;
-const PERCENT_AFTER = /^\s*(?:%|‰|个百分点|百分点|bps?\b|per\s?cent\b|percentage points?\b)/i;
+  /^[ \t　]*(?:页|章|节|条|项|款|号|名|届|次|期|季度|个月|天|日|周|年|、(?!\s*\d)|(?:months?|years?|weeks?|days?|employees?|times)\b)/i;
+const PERCENT_AFTER = /^[ \t　]*(?:%|‰|个百分点|百分点|bps?\b|per\s?cent\b|percentage points?\b)/i;
 
 /** 统一全角字符与特殊负号，方便后续正则处理 */
 export function normalizeText(text: string): string {
@@ -306,4 +307,20 @@ export function findDuplicates(numbers: ExtractedNumber[], top = 15): DuplicateE
     .filter((e) => e.count > 1)
     .sort((a, b) => b.count - a.count)
     .slice(0, top);
+}
+
+// 财务报告的特征词：至少命中两类才按“财务报告”标准与 A 股定期报告基准对比，
+// 论文、统计资料等其他文件使用通用标准
+const REPORT_MARKERS = [
+  /资产负债表|balance sheets?\b|statements? of financial position/i,
+  /利润表|income statements?|statements? of (?:profit|comprehensive income)/i,
+  /现金流量表|statements? of cash flows?|cash flow statements?/i,
+  /营业收入|营业总收入|operating revenue/i,
+  /归属于(?:上市公司|母公司)(?:股东|所有者)|attributable to (?:owners|shareholders|equity holders)/i,
+  /每股收益|earnings per share/i,
+];
+
+export function looksLikeFinancialReport(pages: PageText[]): boolean {
+  const text = pages.map((p) => p.text).join('\n');
+  return REPORT_MARKERS.filter((re) => re.test(text)).length >= 2;
 }

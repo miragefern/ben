@@ -73,23 +73,24 @@ describe('分享链接编码', () => {
 });
 
 describe('分享文案', () => {
-  it('高风险文案包含偏多的数字组合和免责声明', () => {
+  it('明显偏离的文案包含偏多的数字组合和说明', () => {
     const text = shareText('示例', resultsFor('fabricated'), 'https://x.test/#r=1');
     expect(text).toContain('《示例》');
-    expect(text).toContain('🚩');
+    expect(text).toContain('⚠️');
+    expect(text).not.toMatch(/造假|舞弊|可疑/);
     expect(text).toContain(disclaimer());
     expect(text).toContain('https://x.test/#r=1');
   });
 
-  it('低风险文案', () => {
+  it('符合时的文案', () => {
     const text = shareText('', resultsFor('natural'), 'https://x.test/');
-    expect(text).toContain('一份财报');
+    expect(text).toContain('一份文件');
     expect(text).toContain('✅');
   });
 
   it('挑战文案', () => {
-    expect(challengeShareText({ n: 40, caught: true }, 'u')).toContain('识破');
-    expect(challengeShareText({ n: 40, caught: false }, 'u')).toContain('骗过');
+    expect(challengeShareText({ n: 40, caught: true }, 'u')).toContain('差得有点远');
+    expect(challengeShareText({ n: 40, caught: false }, 'u')).toContain('很接近');
   });
 
   it('社交链接正确编码', () => {

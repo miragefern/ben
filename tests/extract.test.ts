@@ -111,3 +111,21 @@ describe('PDF 页眉页脚页码', () => {
     expect(markPageNumberLines('标题\n说明\n12\n合计\n结尾')).toBe('标题\n说明\n12\n合计\n结尾');
   });
 });
+
+describe('识别财务报告', () => {
+  it('同时出现两类以上报表特征词才算财务报告', async () => {
+    const { looksLikeFinancialReport } = await import('../src/extract');
+    const page = (text: string) => [{ page: 1, text }];
+    expect(looksLikeFinancialReport(page('合并资产负债表 … 合并利润表 … 营业收入 1,234'))).toBe(true);
+    expect(looksLikeFinancialReport(page('Consolidated balance sheet … Earnings per share 1.23'))).toBe(true);
+    expect(looksLikeFinancialReport(page('实验组样本量 120，平均值 35.6，标准差 4.2'))).toBe(false);
+    expect(looksLikeFinancialReport(page('2024 年全国营业收入统计'))).toBe(false); // 只有一类
+  });
+});
+
+describe('行末数字', () => {
+  it('下一行开头的词不会被当成上一行数字的单位', () => {
+    const r = extractNumbers([{ page: 1, text: 'Inventories 9,560.23\nEmployee benefits payable 1,234.00\n合计 5,678\n年度报告' }], DEFAULT_OPTIONS);
+    expect(r.numbers.map((n) => n.raw)).toEqual(['9,560.23', '1,234.00', '5,678']);
+  });
+});

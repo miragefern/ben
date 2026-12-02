@@ -27,6 +27,7 @@ const C = {
 export const STATUS_COLORS = {
   good: '#0aac23',
   warning: '#fbb315',
+  serious: '#f18a59',
   critical: '#dc3c3d',
   neutral: '#c2c2c2',
 };

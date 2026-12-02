@@ -57,7 +57,7 @@ describe('英文界面下的结论与分享文案', () => {
     expect(text).toContain('“Example Corp”');
     expect(text).toContain(disclaimer());
     expect(text).not.toMatch(/[\u4e00-\u9fff]/);
-    expect(challengeShareText({ n: 40, caught: true }, 'u')).toContain('saw right through');
+    expect(challengeShareText({ n: 40, caught: true }, 'u')).toContain('quite far from');
   });
 });
 
