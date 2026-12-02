@@ -126,10 +126,13 @@
       <header class="site-header">
         <div class="topbar">
           <span class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#257de0"/><path d="M7 25V9h4v16zM14 25v-9h4v9zM21 25v-6h4v6z" fill="#fff"/></svg>本福特定律检查器</span>
-          <nav class="lang-switch" aria-label="语言 Language">
+          <div class="topbar-actions">
+            <button type="button" class="btn small intro-open" data-open-intro aria-haspopup="dialog"><span aria-hidden="true">ⓘ</span><span class="intro-open-text"> 使用须知</span></button>
+  <nav class="lang-switch" aria-label="语言 Language">
             <a href="./" data-lang="zh" hreflang="zh-CN" lang="zh-CN" aria-current="page">中文</a>
             <a href="en/" data-lang="en" hreflang="en" lang="en">EN</a>
           </nav>
+          </div>
         </div>
         <div class="hero">
           <h1>本福特定律在线检测工具：检查文件中的数字分布</h1>
@@ -612,6 +615,7 @@
       <footer class="site-footer small muted">
         <p>
           本福特定律检查器 · 免费开源的本福特定律在线检测工具 ·
+          <button type="button" class="link-btn" data-open-intro aria-haspopup="dialog">使用须知</button> ·
           <a href="https://github.com/miragefern/ben" rel="noopener">源代码</a> ·
           <a href="en/" hreflang="en" lang="en">English</a> ·
           <a href="llms.txt">llms.txt</a>
@@ -619,6 +623,46 @@
         <p>检验结果仅供参考，不构成审计意见或投资建议。</p>
       </footer>
     </div>
+    <dialog class="intro-dialog" id="intro-dialog" aria-labelledby="intro-title">
+      <button type="button" class="intro-close" id="intro-close" aria-label="关闭">×</button>
+      <div class="intro-head"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#257de0"/><path d="M7 25V9h4v16zM14 25v-9h4v9zM21 25v-6h4v6z" fill="#fff"/></svg><h2 id="intro-title">欢迎使用本福特定律检查器</h2></div>
+      <section aria-labelledby="intro-what">
+        <h3 id="intro-what">什么是本福特定律</h3>
+        <p>在许多自然形成、跨越多个数量级的数据中，首位数字并不是均匀分布的：以 1 开头的数约占 30%，以 9 开头的只占约 5%。这一规律称为本福特定律（Benford's Law），即 P(d) = log₁₀(1 + 1/d)。把数据的实际分布与它对比，可以发现值得复核的部分。</p>
+        <div class="intro-digits" role="img" aria-label="首位数字的期望比例：1 30.1%，2 17.6%，3 12.5%，4 9.7%，5 7.9%，6 6.7%，7 5.8%，8 5.1%，9 4.6%">
+              <span class="d">1</span><span class="bar" style="width: 100.0%"></span><span class="v">30.1%</span>
+              <span class="d">2</span><span class="bar" style="width: 58.5%"></span><span class="v">17.6%</span>
+              <span class="d">3</span><span class="bar" style="width: 41.5%"></span><span class="v">12.5%</span>
+              <span class="d">4</span><span class="bar" style="width: 32.2%"></span><span class="v">9.7%</span>
+              <span class="d">5</span><span class="bar" style="width: 26.3%"></span><span class="v">7.9%</span>
+              <span class="d">6</span><span class="bar" style="width: 22.2%"></span><span class="v">6.7%</span>
+              <span class="d">7</span><span class="bar" style="width: 19.3%"></span><span class="v">5.8%</span>
+              <span class="d">8</span><span class="bar" style="width: 17.0%"></span><span class="v">5.1%</span>
+              <span class="d">9</span><span class="bar" style="width: 15.2%"></span><span class="v">4.6%</span>
+        </div>
+      </section>
+      <section aria-labelledby="intro-uses">
+        <h3 id="intro-uses">常见用途</h3>
+        <ul class="intro-uses">
+            <li><span class="intro-use-icon" aria-hidden="true">📑</span><span><b>财务与审计</b>财务报告、明细账、发票与报销数据的初步筛查</span></li>
+            <li><span class="intro-use-icon" aria-hidden="true">🔬</span><span><b>学术研究</b>检查实验测量值、样本统计量等数据的分布特征</span></li>
+            <li><span class="intro-use-icon" aria-hidden="true">📈</span><span><b>统计数据</b>统计年鉴、政府统计、人口与地理数据</span></li>
+            <li><span class="intro-use-icon" aria-hidden="true">🧮</span><span><b>数据质量</b>发现录入、汇总或处理过程中可能出现的异常</span></li>
+        </ul>
+      </section>
+      <section class="intro-note" aria-labelledby="intro-note-title">
+        <h3 id="intro-note-title">使用须知</h3>
+        <ul>
+            <li>本工具只分析数字分布的统计特征，结果仅供参考。偏离本福特定律不代表数据有误或存在问题，符合也不代表数据一定准确。</li>
+            <li>检测结果不构成审计意见、投资建议，也不是对任何机构或个人的评价。请勿仅凭检测结果下结论，应结合原始资料和具体背景判断。</li>
+            <li>文件只在你的浏览器中处理，不会上传到任何服务器。</li>
+        </ul>
+      </section>
+      <div class="intro-actions">
+        <a href="#guide" class="btn" id="intro-more">了解更多原理</a>
+        <button type="button" class="btn primary" id="intro-ok">我已了解，开始使用</button>
+      </div>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -219,3 +219,19 @@ describe('标签式页面结构', () => {
     expect(out).toMatch(/fact-value">\d+(\.\d)?%</);
   });
 });
+
+describe('首次打开的介绍弹窗', () => {
+  it.each([
+    ['中文页', html, ['什么是本福特定律', '常见用途', '使用须知', '不代表数据有误', '不构成审计意见', '不会上传']],
+    ['英文页', htmlEn, ["What is Benford's Law", 'Common uses', 'Please note', 'does not mean the data is wrong', 'not an audit opinion', 'never uploaded']],
+  ])('%s：介绍、用途与使用须知', (_, page, phrases) => {
+    const dialog = page.match(/<dialog class="intro-dialog" id="intro-dialog"[\s\S]*?<\/dialog>/)?.[0] ?? '';
+    expect(dialog).not.toBe('');
+    for (const p of phrases) expect(dialog).toContain(p);
+    // 九个首位数字的期望比例与算法一致
+    const values = [...dialog.matchAll(/<span class="v">([\d.]+)%<\/span>/g)].map((m) => Number(m[1]));
+    expect(values).toEqual([30.1, 17.6, 12.5, 9.7, 7.9, 6.7, 5.8, 5.1, 4.6]);
+    // 可以随时再次打开
+    expect((page.match(/data-open-intro/g) ?? []).length).toBeGreaterThanOrEqual(2);
+  });
+});

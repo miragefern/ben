@@ -1233,6 +1233,186 @@ a {
   max-width: 80ch;
 }
 
+
+/* ------------------------------------------------------------------ */
+/* 首次打开的介绍弹窗 */
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.intro-open {
+  border-radius: 999px;
+  color: var(--text-2);
+}
+.link-btn {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--link);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.intro-dialog {
+  width: min(600px, calc(100vw - 24px));
+  max-height: min(92vh, 800px);
+  padding: 22px 24px 18px;
+  border: none;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  overflow-y: auto;
+}
+.intro-dialog::backdrop {
+  background: rgba(10, 14, 20, 0.45);
+  backdrop-filter: blur(3px);
+}
+.intro-dialog[open] {
+  animation: intro-in 0.2s ease-out;
+}
+@keyframes intro-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-dialog[open] {
+    animation: none;
+  }
+}
+.intro-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.intro-close:hover {
+  background: var(--accent-wash);
+  color: var(--text);
+}
+.intro-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 32px;
+}
+.intro-head .logo {
+  width: 32px;
+  height: 32px;
+}
+.intro-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.intro-dialog h3 {
+  font-size: 15px;
+  margin: 14px 0 6px;
+}
+.intro-dialog p {
+  margin: 0;
+  font-size: 14px;
+}
+.intro-digits {
+  display: grid;
+  grid-template-columns: 1.2em 1fr 3.6em;
+  align-items: center;
+  gap: 1px 8px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  line-height: 1.5;
+  border-radius: 10px;
+  background: var(--page);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+.intro-digits .bar {
+  height: 7px;
+  border-radius: 0 4px 4px 0;
+  background: var(--series-actual);
+}
+.intro-digits .v {
+  text-align: right;
+}
+.intro-uses {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.intro-uses li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.intro-uses b {
+  display: block;
+  color: var(--text);
+  font-size: 14px;
+}
+.intro-use-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-wash);
+}
+.intro-note {
+  margin-top: 14px;
+  padding: 2px 14px 10px;
+  border-radius: 12px;
+  background: var(--page);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.intro-note h3 {
+  margin-top: 12px;
+}
+.intro-note ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.intro-note li + li {
+  margin-top: 4px;
+}
+.intro-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  /* 内容较长需要滚动时（如手机），按钮始终固定在弹窗底部 */
+  position: sticky;
+  bottom: -18px;
+  padding: 10px 0 18px;
+  margin-bottom: -18px;
+  background: var(--surface);
+}
+.intro-actions .btn {
+  text-decoration: none;
+}
+
 @media (max-width: 600px) {
   .page {
     padding: 20px 14px 48px;
@@ -1243,6 +1423,20 @@ a {
   }
   .hero {
     padding: 20px 16px;
+  }
+  .intro-open-text {
+    display: none;
+  }
+  .intro-dialog {
+    padding: 20px 16px 16px;
+  }
+  .intro-actions {
+    bottom: -16px;
+    padding-bottom: 16px;
+    margin-bottom: -16px;
+  }
+  .intro-uses {
+    grid-template-columns: 1fr;
   }
   .hero .subtitle {
     font-size: 14px;

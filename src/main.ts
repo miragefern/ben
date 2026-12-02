@@ -929,6 +929,49 @@ document.querySelectorAll<HTMLAnchorElement>('.lang-switch a[data-lang]').forEac
   });
 });
 
+// ---------------------------------------------------------------------------
+// 首次打开时的介绍与使用须知（之后可通过页头“使用须知”或页脚链接再次打开）
+
+const INTRO_KEY = 'benford-intro-seen';
+const intro = $<HTMLDialogElement>('intro-dialog');
+
+function openIntro(): void {
+  if (intro.open) return;
+  intro.showModal();
+  // 从顶部开始显示，并把焦点放在主按钮上（不让浏览器为了显示焦点而滚动到底部）
+  intro.scrollTop = 0;
+  $('intro-ok').focus({ preventScroll: true });
+}
+
+// 关闭方式：按钮、×、Esc、点击背景；任一方式关闭都记为已读
+intro.addEventListener('close', () => {
+  try {
+    localStorage.setItem(INTRO_KEY, '1');
+  } catch {
+    /* 无法写入时下次仍会显示，忽略 */
+  }
+});
+intro.addEventListener('click', (e) => {
+  if (e.target === intro) intro.close();
+});
+$('intro-ok').addEventListener('click', () => intro.close());
+$('intro-close').addEventListener('click', () => intro.close());
+// “了解更多原理”是普通链接（#guide），由页内链接处理切换到对应标签
+$('intro-more').addEventListener('click', () => intro.close());
+document.querySelectorAll<HTMLElement>('[data-open-intro]').forEach((b) => b.addEventListener('click', openIntro));
+
+{
+  let seen = false;
+  try {
+    seen = localStorage.getItem(INTRO_KEY) === '1';
+  } catch {
+    /* 隐私模式等无法读取时当作未读 */
+  }
+  // 搜索引擎爬虫与 Lighthouse 不弹出：内容本身已在页面中，弹窗只是给首次访问的用户看的
+  const automated = /bot|crawl|spider|slurp|lighthouse/i.test(navigator.userAgent);
+  if (!seen && !automated) openIntro();
+}
+
 window.addEventListener('hashchange', () => {
   if (!loadSharedFromHash()) routeHash();
 });

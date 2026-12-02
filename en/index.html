@@ -118,10 +118,13 @@
       <header class="site-header">
         <div class="topbar">
           <span class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#257de0"/><path d="M7 25V9h4v16zM14 25v-9h4v9zM21 25v-6h4v6z" fill="#fff"/></svg>Benford's Law Checker</span>
-          <nav class="lang-switch" aria-label="Language 语言">
+          <div class="topbar-actions">
+            <button type="button" class="btn small intro-open" data-open-intro aria-haspopup="dialog"><span aria-hidden="true">ⓘ</span><span class="intro-open-text"> About &amp; disclaimer</span></button>
+  <nav class="lang-switch" aria-label="Language 语言">
             <a href="../" data-lang="zh" hreflang="zh-CN" lang="zh-CN">中文</a>
             <a href="./" data-lang="en" hreflang="en" lang="en" aria-current="page">EN</a>
           </nav>
+          </div>
         </div>
         <div class="hero">
           <h1>Benford's Law Checker: Analyze the Numbers in Your Files</h1>
@@ -608,6 +611,7 @@
       <footer class="site-footer small muted">
         <p>
           Benford's Law Checker · a free, open-source Benford's Law test ·
+          <button type="button" class="link-btn" data-open-intro aria-haspopup="dialog">About &amp; disclaimer</button> ·
           <a href="https://github.com/miragefern/ben" rel="noopener">Source code</a> ·
           <a href="../" hreflang="zh-CN" lang="zh-CN">中文</a> ·
           <a href="../llms.txt">llms.txt</a>
@@ -615,6 +619,46 @@
         <p>Results are for reference only and do not constitute an audit opinion or investment advice.</p>
       </footer>
     </div>
+    <dialog class="intro-dialog" id="intro-dialog" aria-labelledby="intro-title">
+      <button type="button" class="intro-close" id="intro-close" aria-label="Close">×</button>
+      <div class="intro-head"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#257de0"/><path d="M7 25V9h4v16zM14 25v-9h4v9zM21 25v-6h4v6z" fill="#fff"/></svg><h2 id="intro-title">Welcome to Benford's Law Checker</h2></div>
+      <section aria-labelledby="intro-what">
+        <h3 id="intro-what">What is Benford's Law</h3>
+        <p>In many naturally occurring data sets that span several orders of magnitude, first digits are not evenly spread: about 30% of numbers start with 1 and only about 5% with 9. This pattern is Benford's Law, P(d) = log₁₀(1 + 1/d). Comparing a data set with it helps find the parts worth a second look.</p>
+        <div class="intro-digits" role="img" aria-label="Expected share of each first digit：1: 30.1%, 2: 17.6%, 3: 12.5%, 4: 9.7%, 5: 7.9%, 6: 6.7%, 7: 5.8%, 8: 5.1%, 9: 4.6%">
+              <span class="d">1</span><span class="bar" style="width: 100.0%"></span><span class="v">30.1%</span>
+              <span class="d">2</span><span class="bar" style="width: 58.5%"></span><span class="v">17.6%</span>
+              <span class="d">3</span><span class="bar" style="width: 41.5%"></span><span class="v">12.5%</span>
+              <span class="d">4</span><span class="bar" style="width: 32.2%"></span><span class="v">9.7%</span>
+              <span class="d">5</span><span class="bar" style="width: 26.3%"></span><span class="v">7.9%</span>
+              <span class="d">6</span><span class="bar" style="width: 22.2%"></span><span class="v">6.7%</span>
+              <span class="d">7</span><span class="bar" style="width: 19.3%"></span><span class="v">5.8%</span>
+              <span class="d">8</span><span class="bar" style="width: 17.0%"></span><span class="v">5.1%</span>
+              <span class="d">9</span><span class="bar" style="width: 15.2%"></span><span class="v">4.6%</span>
+        </div>
+      </section>
+      <section aria-labelledby="intro-uses">
+        <h3 id="intro-uses">Common uses</h3>
+        <ul class="intro-uses">
+            <li><span class="intro-use-icon" aria-hidden="true">📑</span><span><b>Finance &amp; audit</b>First screening of financial reports, ledgers, invoices and expense claims</span></li>
+            <li><span class="intro-use-icon" aria-hidden="true">🔬</span><span><b>Research</b>Checking the distribution of measurements and sample statistics</span></li>
+            <li><span class="intro-use-icon" aria-hidden="true">📈</span><span><b>Statistics</b>Statistical yearbooks, official statistics, population and geographic data</span></li>
+            <li><span class="intro-use-icon" aria-hidden="true">🧮</span><span><b>Data quality</b>Spotting possible issues from data entry, aggregation or processing</span></li>
+        </ul>
+      </section>
+      <section class="intro-note" aria-labelledby="intro-note-title">
+        <h3 id="intro-note-title">Please note</h3>
+        <ul>
+            <li>This tool analyzes statistical properties of digits only; results are for reference. A deviation from Benford's Law does not mean the data is wrong, and conformity does not guarantee it is accurate.</li>
+            <li>Results are not an audit opinion or investment advice, nor an assessment of any organization or person. Do not draw conclusions from them alone; review them together with the source material and its context.</li>
+            <li>Files are processed only in your browser and never uploaded.</li>
+        </ul>
+      </section>
+      <div class="intro-actions">
+        <a href="#guide" class="btn" id="intro-more">Learn more</a>
+        <button type="button" class="btn primary" id="intro-ok">Got it, start</button>
+      </div>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
