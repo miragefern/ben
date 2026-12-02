@@ -11,6 +11,8 @@ import {
   zStatistic,
   percentileOf,
   structuralMad,
+  excessDeviation,
+  benchmarkClass,
   type Benchmark,
 } from '../src/benford';
 
@@ -135,12 +137,27 @@ describe('小样本下的随机波动', () => {
 });
 
 describe('财务报告标准（与基准对比）', () => {
-  const bench: Benchmark = {
-    period: { zh: '测试报告', en: 'test reports' },
+  const cls = (scale: number) => ({
+    label: { zh: '测试报告', en: 'test reports' },
     count: 100,
-    first: Array.from({ length: 100 }, (_, i) => i / 5000), // 0.000 … 0.0198
-    firstTwo: Array.from({ length: 100 }, (_, i) => i / 20000),
-  };
+    first: Array.from({ length: 100 }, (_, i) => (i / 100) * 0.005 * scale), // D²：0 … 0.005
+    firstTwo: Array.from({ length: 100 }, (_, i) => (i / 100) * 0.0005 * scale),
+  });
+  const bench: Benchmark = { annualMinN: 1000, quarterly: cls(1), annual: cls(0.2) };
+
+  it('扣除随机波动后的偏离 D² 与样本量无关（无偏）', () => {
+    // 首位数字完全均匀：真实 D² = Σ(1/9 − p)² ≈ 0.0542
+    const truth = [1, 2, 3, 4, 5, 6, 7, 8, 9].reduce((a, d) => a + (1 / 9 - Math.log10(1 + 1 / d)) ** 2, 0);
+    for (const n of [270, 2700, 27000]) {
+      const sigs = Array.from({ length: n }, (_, i) => `${(i % 9) + 1}00`);
+      expect(excessDeviation(runTest('first', sigs))).toBeCloseTo(truth, 2);
+    }
+  });
+
+  it('按样本量选择季报或年报基准', () => {
+    expect(benchmarkClass(bench, 300)).toBe(bench.quarterly);
+    expect(benchmarkClass(bench, 3000)).toBe(bench.annual);
+  });
 
   it('百分位', () => {
     expect(percentileOf([1, 2, 3, 4], 0)).toBe(0);

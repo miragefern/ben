@@ -289,13 +289,38 @@ export function structuralMad(r: TestResult): number {
   return Math.sqrt(Math.max(r.mad ** 2 - r.expectedMad ** 2, 0));
 }
 
-/** 基准：一组真实报告的结构性偏离（已排序） */
-export interface Benchmark {
-  /** 基准说明，如“2025 年三季度报告” */
-  period: { zh: string; en: string };
+/**
+ * 扣除随机波动后的偏离（无偏估计）：D² = Σ(p̂ − p)² − Σ p(1 − p)/n。
+ * 偏差平方和的期望等于“真实偏离的平方和 + 随机波动”，减去随机波动部分后，
+ * 无论样本大小，D² 的期望都等于真实偏离，因此大小不同的报告可以直接比较。
+ * 纯随机波动时 D² 在 0 附近，可能为负。
+ */
+export function excessDeviation(r: TestResult): number {
+  if (r.n === 0) return 0;
+  return r.rows.reduce((sum, x) => sum + (x.actual - x.expected) ** 2 - (x.expected * (1 - x.expected)) / r.n, 0);
+}
+
+/** 一类真实报告的 D²（已排序） */
+export interface BenchmarkClass {
+  /** 说明，如“2025 年三季度报告” */
+  label: { zh: string; en: string };
   count: number;
   first: number[];
   firstTwo: number[];
+}
+
+/**
+ * 财务报告基准。季度报告与年度报告的数字结构不同（年报附注项目多、数值多样，
+ * 偏离明显更小），所以分别比较：有效数字达到 annualMinN 个的按年报比较。
+ */
+export interface Benchmark {
+  annualMinN: number;
+  quarterly: BenchmarkClass;
+  annual: BenchmarkClass;
+}
+
+export function benchmarkClass(bench: Benchmark, n: number): BenchmarkClass {
+  return n >= bench.annualMinN ? bench.annual : bench.quarterly;
 }
 
 /** x 在已排序数组中的百分位：基准中偏离程度低于 x 的报告所占比例（0–100） */
@@ -347,15 +372,19 @@ export function overallVerdict(
 ): Verdict {
   if (results.first.n < MIN_SAMPLE) return insufficient(results.first.n);
   // 没有基准数据时退回明细数据标准，避免所有报告都被判为“符合”
-  if (standard === 'report' && benchmark && benchmark.count > 0) return reportVerdict(results, benchmark);
+  if (standard === 'report' && benchmark && benchmarkClass(benchmark, results.first.n).count > 0) {
+    return reportVerdict(results, benchmark);
+  }
   return ledgerVerdict(results);
 }
 
 function reportVerdict(results: Record<TestKind, TestResult>, bench: Benchmark): Verdict {
   const { first, firstTwo } = results;
+  const cls = benchmarkClass(bench, first.n);
+  const clsLabel = getLang() === 'en' ? cls.label.en : cls.label.zh;
   const pct = {
-    first: percentileOf(bench.first, structuralMad(first)),
-    firstTwo: percentileOf(bench.firstTwo, structuralMad(firstTwo)),
+    first: percentileOf(cls.first, excessDeviation(first)),
+    firstTwo: percentileOf(cls.firstTwo, excessDeviation(firstTwo)),
   };
   // 偏离必须在统计上显著（卡方 1% 水平），否则可能只是抽样误差
   const effective = (p: number, r: TestResult) => (r.significantDeviation ? p : Math.min(p, REPORT_LEVELS.medium - 1));
@@ -366,8 +395,8 @@ function reportVerdict(results: Record<TestKind, TestResult>, bench: Benchmark):
     t('verdict.report.line', {
       test: testLabel(r.kind),
       mad: r.mad.toFixed(4),
-      s: structuralMad(r).toFixed(4),
       pct: Math.round(r.kind === 'first' ? pct.first : pct.firstTwo),
+      cls: clsLabel,
       conf: conformityLabel(r.conformity),
     }) + t('verdict.end'),
   );
@@ -375,7 +404,7 @@ function reportVerdict(results: Record<TestKind, TestResult>, bench: Benchmark):
     const spikes = spikePoint(firstTwo);
     if (spikes) points.push(spikes);
   }
-  points.push(t('verdict.report.about', { count: bench.count, period: getLang() === 'en' ? bench.period.en : bench.period.zh }));
+  points.push(t('verdict.report.about', { count: cls.count, period: clsLabel }));
   return {
     level,
     title: t(level === 'high' ? 'verdict.report.high' : level === 'medium' ? 'verdict.report.medium' : 'verdict.report.low'),
