@@ -9,6 +9,7 @@ import { t } from './i18n';
 
 export interface SharePayload {
   url: string;
+  invitationUrl?: string;
   text: string;
   title: string;
   fileName: string;
@@ -63,17 +64,20 @@ export function renderSharePanel(el: HTMLElement, payload: SharePayload): void {
   const side = document.createElement('div');
   side.className = 'share-side';
 
-  // 预览中不显示冗长的编码链接，复制时仍是完整文案
+  // 文案末尾使用邀请链接，单独分享结果时仍使用完整链接。
+  const invitationUrl = payload.invitationUrl ?? payload.url;
+  const messagePrefix = payload.text.slice(0, -payload.url.length);
+  const invitationText = messagePrefix + invitationUrl;
   const text = document.createElement('div');
   text.className = 'share-text';
   const msg = document.createElement('p');
-  msg.textContent = payload.text.replace(payload.url, '').trim();
+  msg.textContent = messagePrefix.trim();
   const link = document.createElement('a');
   link.className = 'share-link';
-  link.href = payload.url;
+  link.href = invitationUrl;
   link.target = '_blank';
   link.rel = 'noopener';
-  link.textContent = decodeURIComponent(payload.url);
+  link.textContent = decodeURIComponent(invitationUrl);
   text.append(msg, link);
   side.appendChild(text);
 
@@ -116,7 +120,7 @@ export function renderSharePanel(el: HTMLElement, payload: SharePayload): void {
 
   const copyAll = button(t('share.btn.copyText'));
   copyAll.addEventListener('click', async () =>
-    flash(copyAll, t((await copyText(payload.text)) ? 'share.copied' : 'share.copyFailed')),
+    flash(copyAll, t((await copyText(invitationText)) ? 'share.copied' : 'share.copyFailed')),
   );
   actions.appendChild(copyAll);
 

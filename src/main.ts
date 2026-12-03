@@ -499,6 +499,7 @@ function renderShare(): void {
   const spikes = topSpikes(results);
   renderSharePanel($('share-panel'), {
     url,
+    invitationUrl: siteUrl(),
     title: t('share.resultTitle', { t: title || t('share.resultTitleDefault') }),
     text: shareText(title, results, url, state.standard, BENCHMARK, state.doc),
     fileName: t('share.fileName', { t: title || 'benford' }),
