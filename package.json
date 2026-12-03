@@ -6,7 +6,7 @@
   "description": "在浏览器中用本福特定律检查 PDF（如公司财报）中的数字分布是否可疑",
   "scripts": {
     "predev": "node scripts/copy-pdfjs-assets.mjs",
-    "dev": "vite",
+    "dev": "vite  --host 0.0.0.0",
     "prebuild": "node scripts/copy-pdfjs-assets.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
