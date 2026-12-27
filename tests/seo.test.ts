@@ -222,7 +222,7 @@ describe('标签式页面结构', () => {
 
 describe('首次打开的介绍弹窗', () => {
   it.each([
-    ['中文页', html, ['什么是本福特定律', '常见用途', '使用须知', '不代表数据有误', '不构成审计意见', '不会上传']],
+    ['中文页', html, ['什么是本福特定律', '常见用途', '使用须知', '不代表数据一定有误', '不构成审计意见', '不会上传']],
     ['英文页', htmlEn, ["What is Benford's Law", 'Common uses', 'Please note', 'does not mean the data is wrong', 'not an audit opinion', 'never uploaded']],
   ])('%s：介绍、用途与使用须知', (_, page, phrases) => {
     const dialog = page.match(/<dialog class="intro-dialog" id="intro-dialog"[\s\S]*?<\/dialog>/)?.[0] ?? '';

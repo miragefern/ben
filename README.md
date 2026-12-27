@@ -75,8 +75,8 @@ npm run build    # 构建静态站点到 dist/
 推送到 `main` 分支后，`.github/workflows/deploy.yml` 会自动测试、构建并发布到 GitHub Pages
 （首次使用需在仓库 **Settings → Pages → Source** 选择 **GitHub Actions**）。
 
-正式网址通过环境变量 `SITE_URL` 设置（默认 `https://miragefern.github.io/ben/`），用于 canonical、
-Open Graph、sitemap、结构化数据等。使用自定义域名时，在仓库 **Settings → Variables** 中添加 `SITE_URL`，
+正式网址通过环境变量 `SITE_URL` 设置（默认 `https://ben.wuki.xyz/`），用于 canonical、
+Open Graph、sitemap、结构化数据等。部署到其他域名时，在仓库 **Settings → Variables** 中添加 `SITE_URL`，
 或本地构建时 `SITE_URL=https://your-domain.com/ npm run build`。
 
 构建时 `seo/plugin.ts` 会：

@@ -1,6 +1,7 @@
 {
   "name": "benford-pdf-checker",
   "private": true,
+  "license": "MIT",
   "version": "0.1.0",
   "type": "module",
   "description": "在浏览器中用本福特定律检查 PDF（如公司财报）中的数字分布是否可疑",
